@@ -1,0 +1,152 @@
+{
+  "realm": "billbuddy",
+  "displayName": "BillBuddy",
+  "enabled": true,
+  "sslRequired": "external",
+
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "passwordPolicy": "length(8)",
+  "bruteForceProtected": true,
+
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 604800,
+  "ssoSessionMaxLifespan": 2592000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+
+  "eventsEnabled": true,
+  "eventsListeners": ["jboss-logging"],
+
+  "smtpServer": {
+    "host": "${KC_SMTP_HOST}",
+    "port": "${KC_SMTP_PORT}",
+    "from": "no-reply@billbuddy.local",
+    "fromDisplayName": "BillBuddy"
+  },
+
+  "roles": {
+    "realm": [
+      { "name": "admin", "description": "BillBuddy platform administrator" }
+    ]
+  },
+
+  "scopeMappings": [
+    { "client": "billbuddy-mobile", "roles": ["admin"] },
+    { "client": "billbuddy-admin-web", "roles": ["admin"] }
+  ],
+
+  "clients": [
+    {
+      "clientId": "billbuddy-mobile",
+      "name": "BillBuddy mobile app",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "billbuddy://auth",
+        "exp://127.0.0.1:8081/--/auth",
+        "exp://localhost:8081/--/auth",
+        "exp://127.0.0.1:8083/--/auth",
+        "exp://localhost:8083/--/auth"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "billbuddy-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "billbuddy-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "billbuddy-admin-web",
+      "name": "BillBuddy admin dashboard",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["${ADMIN_WEB_URL}/*"],
+      "webOrigins": ["${ADMIN_WEB_URL}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "billbuddy-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "billbuddy-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+
+  "identityProviders": [
+    {
+      "alias": "partner-sso",
+      "displayName": "Partner company (SAML)",
+      "providerId": "saml",
+      "enabled": true,
+      "trustEmail": true,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "entityId": "${KC_PUBLIC_URL}/realms/billbuddy",
+        "singleSignOnServiceUrl": "${KC_PUBLIC_URL}/realms/partner-idp/protocol/saml",
+        "singleLogoutServiceUrl": "${KC_PUBLIC_URL}/realms/partner-idp/protocol/saml",
+        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
+        "principalType": "SUBJECT",
+        "postBindingResponse": "true",
+        "postBindingAuthnRequest": "true",
+        "wantAssertionsSigned": "true",
+        "validateSignature": "true",
+        "useMetadataDescriptorUrl": "true",
+        "metadataDescriptorUrl": "http://localhost:8080/realms/partner-idp/protocol/saml/descriptor",
+        "syncMode": "IMPORT"
+      }
+    }
+  ],
+
+  "identityProviderMappers": [
+    {
+      "name": "email",
+      "identityProviderAlias": "partner-sso",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": { "attribute.name": "email", "user.attribute": "email", "syncMode": "INHERIT" }
+    },
+    {
+      "name": "first name",
+      "identityProviderAlias": "partner-sso",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": { "attribute.name": "firstName", "user.attribute": "firstName", "syncMode": "INHERIT" }
+    },
+    {
+      "name": "last name",
+      "identityProviderAlias": "partner-sso",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": { "attribute.name": "lastName", "user.attribute": "lastName", "syncMode": "INHERIT" }
+    }
+  ]
+}

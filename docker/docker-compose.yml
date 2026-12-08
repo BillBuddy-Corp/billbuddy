@@ -9,6 +9,10 @@ services:
       - "8080:8080"
     env_file:
       - ../.env
+    environment:
+      # "iss" is the public address; signing keys are fetched over the Docker network.
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/billbuddy
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/billbuddy/protocol/openid-connect/certs
     depends_on:
       db:
         condition: service_healthy
@@ -29,6 +33,26 @@ services:
       retries: 5
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - billbuddy-net
+
+  # Authentication server. Realms (clients, roles, SAML partner) are imported from infra/keycloak.
+  keycloak:
+    container_name: billbuddy-keycloak
+    image: quay.io/keycloak/keycloak:26.8.2
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      # placeholders used inside the realm files
+      KC_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
+      ADMIN_WEB_URL: ${ADMIN_WEB_URL:-http://localhost:5173}
+      KC_SMTP_HOST: ${KC_SMTP_HOST:-mailpit}
+      KC_SMTP_PORT: ${KC_SMTP_PORT:-1025}
+    volumes:
+      - ../infra/keycloak/realms:/opt/keycloak/data/import:ro
     networks:
       - billbuddy-net
 

@@ -1,0 +1,60 @@
+{
+  "realm": "partner-idp",
+  "displayName": "Partner company (demo SAML identity provider)",
+  "enabled": true,
+  "sslRequired": "external",
+  "loginWithEmailAllowed": true,
+  "clients": [
+    {
+      "clientId": "${KC_PUBLIC_URL}/realms/billbuddy",
+      "name": "BillBuddy (SAML service provider)",
+      "protocol": "saml",
+      "enabled": true,
+      "redirectUris": [
+        "${KC_PUBLIC_URL}/realms/billbuddy/broker/partner-sso/endpoint"
+      ],
+      "adminUrl": "${KC_PUBLIC_URL}/realms/billbuddy/broker/partner-sso/endpoint",
+      "attributes": {
+        "saml.server.signature": "true",
+        "saml.assertion.signature": "true",
+        "saml.client.signature": "false",
+        "saml.force.post.binding": "true",
+        "saml.authnstatement": "true",
+        "saml_name_id_format": "email",
+        "saml_force_name_id_format": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "email",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "email",
+            "attribute.name": "email",
+            "attribute.nameformat": "Basic"
+          }
+        },
+        {
+          "name": "firstName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "firstName",
+            "attribute.name": "firstName",
+            "attribute.nameformat": "Basic"
+          }
+        },
+        {
+          "name": "lastName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "lastName",
+            "attribute.name": "lastName",
+            "attribute.nameformat": "Basic"
+          }
+        }
+      ]
+    }
+  ]
+}

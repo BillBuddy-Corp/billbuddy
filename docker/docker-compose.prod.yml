@@ -1,5 +1,5 @@
 # Production overrides, layered on docker-compose.yml:
-#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d
+#   docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d
 # The backend is only reachable through Nginx (TLS on 443, HTTP redirects to HTTPS).
 services:
   backend:
@@ -8,6 +8,40 @@ services:
     restart: unless-stopped
 
   db:
+    restart: unless-stopped
+
+  # Production mode behind Nginx, with its own database. Needs in .env: KEYCLOAK_PUBLIC_URL,
+  # KC_BOOTSTRAP_ADMIN_PASSWORD, KC_DB_PASSWORD and KC_SMTP_HOST/PORT.
+  keycloak:
+    command: ["start", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?set KC_DB_PASSWORD}
+      KC_PROXY_HEADERS: xforwarded
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  keycloak-db:
+    container_name: billbuddy-keycloak-db
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:?set KC_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - keycloak_db_data:/var/lib/postgresql/data
+    networks:
+      - billbuddy-net
     restart: unless-stopped
 
   nginx:
@@ -26,3 +60,6 @@ services:
     networks:
       - billbuddy-net
     restart: unless-stopped
+
+volumes:
+  keycloak_db_data:

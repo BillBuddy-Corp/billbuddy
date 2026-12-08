@@ -2,3 +2,25 @@ services:
   backend:
     environment:
       SPRING_PROFILES_ACTIVE: dev
+
+  # Dev mode: embedded database, plain HTTP, reachable from this machine only.
+  keycloak:
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-admin-dev-only}
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - keycloak_dev_data:/opt/keycloak/data
+
+  # Catches Keycloak's verification and password reset mails. Inbox: http://localhost:8025
+  mailpit:
+    container_name: billbuddy-mailpit
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - billbuddy-net
+
+volumes:
+  keycloak_dev_data:
