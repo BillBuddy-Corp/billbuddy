@@ -25,7 +25,7 @@ Photograph a receipt and Claude's vision API reads it via structured tool-use: m
 
 ## Tech stack
 
-**Backend**: Java, Spring Boot, Spring Security, Spring Data JPA, PostgreSQL, JWT (access + refresh token rotation), Claude API (Anthropic), Maven, JUnit/Mockito
+**Backend**: Java, Spring Boot, Spring Security (OAuth 2.0 resource server), Keycloak (OpenID Connect, PKCE, SAML), Spring Data JPA, PostgreSQL, Claude API (Anthropic), Maven, JUnit/Mockito
 
 **Frontend**: TypeScript, React Native (Expo), React Navigation, Zustand, Axios, NativeWind/Tailwind
 
@@ -33,7 +33,7 @@ Photograph a receipt and Claude's vision API reads it via structured tool-use: m
 
 ## Features
 
-- Auth: signup/login, JWT with silent refresh, email verification, password reset, Google OAuth
+- Sign-in through Keycloak: Authorization Code with PKCE, email verification, password reset, SAML single sign-on, admin role
 - Groups and friends, with email and shareable-link invites (deep-linked into the app)
 - Four expense-split types: equal, exact, percentage, and itemized-by-receipt-line
 - Multi-currency expenses with live FX-rate lookups
@@ -45,7 +45,7 @@ Photograph a receipt and Claude's vision API reads it via structured tool-use: m
 Backend feature docs (endpoint reference, error codes, design notes):
 
 - [Backend overview](apps/backend/docs/README.md)
-- [Auth](apps/backend/docs/auth.md)
+- [Authentication and authorization](apps/backend/docs/auth.md)
 - [Bill Scanner](apps/backend/docs/bill-scanner.md)
 - [Expenses](apps/backend/docs/expenses.md)
 - [Friends](apps/backend/docs/friends.md)
@@ -64,7 +64,7 @@ cp .env.example .env   # fill in the placeholder values
 scripts/start-dev.sh
 ```
 
-The API comes up on `http://localhost:8080` (Swagger UI at `/swagger-ui.html`). Then, from `apps/frontend`:
+The API comes up on `http://localhost:8080` (Swagger UI at `/swagger-ui.html`) and Keycloak on `http://localhost:8180`. Check sign-in and permissions with `python3 scripts/auth_check.py`. Then, from `apps/frontend`:
 
 ```bash
 npm install
@@ -76,6 +76,7 @@ npx expo run:ios      # or: npx expo run:android
 Every pull request runs CI (backend tests, frontend type check, Docker build, Kubernetes render, Terraform validate). Merges to `main` build an image, push it to GitHub Container Registry and deploy it to an AWS host provisioned with Terraform, running Docker Compose behind Nginx. The same image runs on Kubernetes through the Kustomize overlays.
 
 - [Architecture](docs/architecture.md)
+- [Move to Keycloak: before and after](docs/keycloak-migration.md)
 - [Deployment and CI/CD](docs/deployment.md)
 - [Docker](docs/docker.md)
 - [Nginx](docs/nginx.md)

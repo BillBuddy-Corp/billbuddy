@@ -19,8 +19,8 @@ Runs on every pull request and push to `main`:
 Triggered only after CI succeeds on `main`, or manually:
 
 1. Builds and pushes `ghcr.io/<owner>/billbuddy-backend:sha-<commit>` (plus `latest`).
-2. Copies `docker/`, `nginx/` (without certs) and `ci-cd/scripts/deploy.sh` to `/opt/billbuddy` on the host over SSH.
-3. Runs `deploy.sh`: pulls the image, `docker compose up -d`, then waits for `https://localhost/actuator/health`. If it never turns healthy, the job fails and prints the backend logs.
+2. Copies `docker/`, `nginx/` (without certs), `infra/keycloak/realms/` and `ci-cd/scripts/deploy.sh` to `/opt/billbuddy` on the host over SSH.
+3. Runs `deploy.sh`: pulls the image, `docker compose up -d`, then waits for the API health check and Keycloak's discovery document. If either never answers, the job fails and prints the backend and Keycloak logs.
 
 **Rollback:** run the Deploy workflow manually with `image_tag` set to a previous `sha-...` tag. That image is redeployed without a rebuild.
 
@@ -50,13 +50,13 @@ terraform apply
 After `terraform apply`, an admin places the secrets that never go through CI:
 
 ```bash
-scp .env ubuntu@<public_ip>:/opt/billbuddy/.env
+scp .env ubuntu@<public_ip>:/opt/billbuddy/.env     # includes KEYCLOAK_PUBLIC_URL and the Keycloak passwords
 scp fullchain.pem privkey.pem ubuntu@<public_ip>:/opt/billbuddy/nginx/certs/
 ```
 
 ## Verified locally
 
-- Compose prod stack: HTTPS redirect, routing, 404 for private actuator paths, rate limiting (429 after the burst), single security headers, signup, login and authenticated API calls through Nginx, and the backend running as a non-root user.
-- Kubernetes (kind): pods healthy with all three probes; signup, group creation and file upload work; data and uploads survive deleting both the backend and Postgres pods; the root filesystem is read-only.
-- Deploy script: run on a simulated fresh host (Docker-in-Docker, no source code) pulling from a registry; healthy and idempotent on redeploy.
-- Terraform `fmt` and `validate` pass; workflows pass `actionlint`; all 512 backend tests pass.
+- Compose prod stack behind Nginx with TLS: all `scripts/auth_check.py` checks, 404 for `/admin` and private actuator paths, rate limiting (429 after the burst), single security headers.
+- Kubernetes (kind): all `scripts/auth_check.py` checks with Keycloak in production mode. At first start the apps restart until their databases are reachable.
+- Both overlays render, Terraform is unchanged, workflows pass `actionlint`, and all 422 backend tests pass.
+- Not repeated since Keycloak was added: the deploy script on a fresh host, and data surviving pod restarts.

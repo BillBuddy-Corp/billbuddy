@@ -1,6 +1,4 @@
--- deliberately separate from auth_tokens: a 6-digit code needs an attempt counter a long random
--- token has no use for, and a much shorter expiry than the hours-long email/password tokens.
--- code_hash is always a SHA-256 hash; the raw code is only ever texted, never stored.
+-- 6-digit SMS codes, with an attempt counter because a short code can be guessed.
 CREATE TABLE "mobile_otps" (
   "id" bigserial PRIMARY KEY,
   "user_id" bigint NOT NULL,

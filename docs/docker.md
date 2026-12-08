@@ -11,18 +11,19 @@
 
 | File | Purpose |
 |---|---|
-| `docker/docker-compose.yml` | Base: Postgres 15 + backend, named volumes for data and uploads. |
-| `docker/docker-compose.dev.yml` | Dev profile (Hibernate `ddl-auto=update`, SQL logging); API exposed on `localhost:8080`. |
-| `docker/docker-compose.prod.yml` | Adds Nginx on 80/443, hides the backend port, restarts on failure, and can run a prebuilt image via `BACKEND_IMAGE`. |
+| `docker/docker-compose.yml` | Base: Postgres 15, backend and Keycloak (realms imported from `infra/keycloak/realms`). |
+| `docker/docker-compose.dev.yml` | Dev profile; Keycloak in dev mode on `localhost:8180` and Mailpit (mail catcher) on `localhost:8025`. |
+| `docker/docker-compose.prod.yml` | Adds Nginx on 80/443 and Keycloak's own Postgres, runs Keycloak in production mode, hides the backend port, and can run a prebuilt image via `BACKEND_IMAGE`. |
 
 ## Running
 
 ```bash
 cp .env.example .env          # fill in real values
-scripts/start-dev.sh          # http://localhost:8080
+scripts/start-dev.sh          # API http://localhost:8080, Keycloak http://localhost:8180
+python3 scripts/auth_check.py # end-to-end sign-in and permission checks
 ```
 
-Production-style, behind Nginx with HTTPS:
+Production-style, behind Nginx with HTTPS. First set `KEYCLOAK_PUBLIC_URL=https://localhost`, `KC_BOOTSTRAP_ADMIN_PASSWORD` and `KC_DB_PASSWORD` in `.env`:
 
 ```bash
 scripts/gen-dev-certs.sh      # self-signed cert, local testing only

@@ -4,25 +4,27 @@ BillBuddy is a mobile client talking to a single Spring Boot API backed by Postg
 
 ```
 React Native app (Expo, iOS/Android)
-        │  HTTPS, JSON, JWT bearer tokens
+        │  1. sign in (Authorization Code + PKCE)    2. API calls with the access token
         ▼
 Nginx (TLS, rate limiting, security headers)        or  Kubernetes Ingress
         │
+        ├── /realms, /resources ──> Keycloak ──> its own PostgreSQL
+        │                             └── SAML ──> a partner company's identity provider
         ▼
-Spring Boot API (apps/backend, port 8080)
+Spring Boot API (apps/backend, port 8080)  ── fetches Keycloak's public keys
    ├── PostgreSQL 15 (users, groups, expenses, settlements, ...)
    ├── Local upload volume (/app/uploads: receipts and attachments)
    ├── Anthropic Claude API (receipt scanning, structured tool use)
-   └── Gmail SMTP (verification, password reset, invite emails)
+   └── Gmail SMTP (invite emails)
 ```
 
 ## Backend modules
 
-`auth`, `groups`, `friends`, `expenses`, `settlements`, `billscanner`, `notifications` and `storage`, each split into controller, service, repository, model and DTO packages. Feature docs live in [`apps/backend/docs`](../apps/backend/docs/README.md).
+`auth`, `admin`, `groups`, `friends`, `expenses`, `settlements`, `billscanner`, `notifications` and `storage`, each split into controller, service, repository, model and DTO packages. Feature docs live in [`apps/backend/docs`](../apps/backend/docs/README.md).
 
 ## Key design decisions
 
-- **Stateless auth.** Short-lived JWT access tokens plus rotating refresh tokens stored server-side, so logout and revocation work and any instance can serve any request.
+- **Keycloak signs users in; the API only validates tokens.** It is an OAuth 2.0 resource server with no passwords and no sessions, so any instance can serve any request. See [keycloak-migration.md](keycloak-migration.md).
 - **AI extracts, Java calculates.** Claude only transcribes receipt lines; all money arithmetic is deterministic `BigDecimal` code, so itemized splits always reconcile to the receipt total.
 - **Configuration through environment variables.** The same image runs locally, under Docker Compose and on Kubernetes; only env vars and secrets change.
 - **Health endpoints for orchestration.** `/actuator/health/liveness` and `/actuator/health/readiness` (readiness includes the database) drive Kubernetes probes. The mail health check is off so an SMTP outage does not take the API out of service.
