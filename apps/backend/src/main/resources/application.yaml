@@ -75,3 +75,20 @@ springdoc:
     tags-sorter: alpha
     operations-sorter: alpha
   show-actuator: true
+
+management:
+  health:
+    # Mail failures are caught and logged per send; an SMTP outage must not mark the API unhealthy.
+    mail:
+      enabled: false
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+
+server:
+  # Trust X-Forwarded-* from the Nginx / ingress proxy in front of the app.
+  forward-headers-strategy: framework

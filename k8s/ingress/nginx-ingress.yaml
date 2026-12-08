@@ -1,0 +1,29 @@
+# Routes public traffic to the backend through an NGINX ingress controller.
+# Overlays patch in the real host name (and TLS for prod).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: billbuddy
+  annotations:
+    # Receipt uploads are up to 5 MB (NGINX Inc. / F5 controller annotation).
+    nginx.org/client-max-body-size: "6m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: billbuddy.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  name: http
+          - path: /actuator/health
+            pathType: Exact
+            backend:
+              service:
+                name: backend
+                port:
+                  name: http

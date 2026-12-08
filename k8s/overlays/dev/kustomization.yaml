@@ -1,0 +1,34 @@
+# Local cluster (kind): kubectl apply -k k8s/overlays/dev
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: billbuddy-dev
+
+resources:
+  - namespace.yaml
+  - ../../base
+  - ../../ingress
+
+images:
+  - name: billbuddy-backend
+    newTag: dev
+
+configMapGenerator:
+  - name: billbuddy-config
+    behavior: merge
+    literals:
+      - SPRING_PROFILES_ACTIVE=dev
+
+secretGenerator:
+  - name: billbuddy-secrets
+    envs:
+      - secrets.env
+
+patches:
+  - target:
+      kind: Ingress
+      name: billbuddy
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: billbuddy.localhost
