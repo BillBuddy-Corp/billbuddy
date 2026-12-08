@@ -74,6 +74,7 @@ jobs:
         run: |
           for overlay in k8s/overlays/*/; do
             cp "${overlay}secrets.env.example" "${overlay}secrets.env"
+            cp "${overlay}keycloak-secrets.env.example" "${overlay}keycloak-secrets.env"
             echo "Rendering ${overlay}"
             kubectl kustomize "$overlay" > /dev/null
           done

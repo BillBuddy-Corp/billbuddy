@@ -20,6 +20,7 @@ nginx/certs/*.pem
 
 # Kubernetes secrets and Terraform state
 k8s/overlays/*/secrets.env
+k8s/overlays/*/keycloak-secrets.env
 infra/terraform/.terraform/
 infra/terraform/*.tfstate
 infra/terraform/*.tfstate.*

@@ -23,6 +23,8 @@ import urllib.parse
 import urllib.request
 
 KEYCLOAK = os.environ.get("KEYCLOAK_URL", "http://localhost:8180")
+# Only differs behind a reverse proxy that keeps /admin private.
+KEYCLOAK_ADMIN = os.environ.get("KEYCLOAK_ADMIN_URL", KEYCLOAK)
 API = os.environ.get("API_URL", "http://localhost:8080/api/v1")
 MAILPIT = os.environ.get("MAILPIT_URL", "http://localhost:8025")
 ADMIN_USER = os.environ.get("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
@@ -81,7 +83,7 @@ def api(path, token=None, body=None, method=None):
 # ---------------------------------------------------------------- demo users (Keycloak admin API)
 
 def setup_demo_users():
-    status, _, body = post_form(f"{KEYCLOAK}/realms/master/protocol/openid-connect/token", {
+    status, _, body = post_form(f"{KEYCLOAK_ADMIN}/realms/master/protocol/openid-connect/token", {
         "grant_type": "password", "client_id": "admin-cli",
         "username": ADMIN_USER, "password": ADMIN_PASSWORD})
     if status != 200:
@@ -89,7 +91,7 @@ def setup_demo_users():
     auth = {"Authorization": "Bearer " + json.loads(body)["access_token"], "Content-Type": "application/json"}
 
     for email, first, last, realm, is_admin in (ALICE, ADMIN, PARTNER):
-        base = f"{KEYCLOAK}/admin/realms/{realm}"
+        base = f"{KEYCLOAK_ADMIN}/admin/realms/{realm}"
         username = email  # both realms use the email to log in
         http(f"{base}/users", json.dumps({
             "username": username, "email": email, "firstName": first, "lastName": last,

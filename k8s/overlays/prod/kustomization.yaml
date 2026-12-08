@@ -14,10 +14,19 @@ images:
     newName: ghcr.io/billbuddy-corp/billbuddy-backend
     newTag: latest
 
+configMapGenerator:
+  - name: billbuddy-config
+    behavior: merge
+    literals:
+      - KEYCLOAK_PUBLIC_URL=https://api.billbuddy.example.com
+
 secretGenerator:
   - name: billbuddy-secrets
     envs:
       - secrets.env
+  - name: keycloak-secrets
+    envs:
+      - keycloak-secrets.env
 
 patches:
   - target:

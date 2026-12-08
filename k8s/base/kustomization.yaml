@@ -11,8 +11,13 @@ resources:
   - backend-service.yaml
   - postgres-statefulset.yaml
   - postgres-service.yaml
+  - keycloak-deployment.yaml
+  - keycloak-service.yaml
+  - keycloak-db-statefulset.yaml
+  - keycloak-db-service.yaml
+  - ../../infra/keycloak
 
-# Non-secret settings. Secrets (DB password, JWT secret, API keys) come from
+# Non-secret settings. Secrets (DB passwords, Keycloak admin password, API keys) come from
 # each overlay's secretGenerator, so nothing sensitive lives in the base.
 configMapGenerator:
   - name: billbuddy-config
@@ -23,6 +28,10 @@ configMapGenerator:
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
       - POSTGRES_DB=billbuddy
       - POSTGRES_USER=billbuddy_user
-      - JWT_EXPIRATION_MINUTES=30
-      - JWT_REFRESH_TOKEN_EXPIRY_DAYS=7
+      # Where browsers and apps reach Keycloak. Tokens carry it as "iss"; overlays set it.
+      - KEYCLOAK_PUBLIC_URL=https://billbuddy.example.com
+      - KEYCLOAK_JWK_SET_URI=http://keycloak:8080/realms/billbuddy/protocol/openid-connect/certs
+      - ADMIN_WEB_URL=http://localhost:5173
+      - KC_SMTP_HOST=smtp.example.com
+      - KC_SMTP_PORT=587
       - UPLOAD_DIR=/app/uploads

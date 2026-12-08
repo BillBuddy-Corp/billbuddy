@@ -12,12 +12,13 @@ cd "$app_dir"
 [ -f .env ] || { echo "Missing $app_dir/.env" >&2; exit 1; }
 [ -f nginx/certs/fullchain.pem ] || { echo "Missing TLS certificate in $app_dir/nginx/certs" >&2; exit 1; }
 
-compose=(docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml)
+compose=(docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.prod.yml)
 "${compose[@]}" pull backend
 "${compose[@]}" up -d --no-build --remove-orphans
 
 for _ in $(seq 1 30); do
-  if curl -fsk https://localhost/actuator/health > /dev/null; then
+  if curl -fsk https://localhost/actuator/health > /dev/null &&
+    curl -fsk https://localhost/realms/billbuddy/.well-known/openid-configuration > /dev/null; then
     echo "Deployed $BACKEND_IMAGE"
     docker image prune -f > /dev/null
     exit 0
@@ -26,5 +27,5 @@ for _ in $(seq 1 30); do
 done
 
 echo "Health check failed after deploying $BACKEND_IMAGE" >&2
-"${compose[@]}" logs --tail=100 backend >&2
+"${compose[@]}" logs --tail=100 backend keycloak >&2
 exit 1

@@ -1,0 +1,10 @@
+# The same realm files Docker Compose mounts, packaged for Kubernetes.
+# Keycloak imports a realm only if it does not exist yet; later changes go through the admin console.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+configMapGenerator:
+  - name: keycloak-realms
+    files:
+      - realms/billbuddy-realm.json
+      - realms/partner-idp-realm.json

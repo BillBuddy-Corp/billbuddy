@@ -38,6 +38,14 @@ spec:
                 name: billbuddy-config
             - secretRef:
                 name: billbuddy-secrets
+          env:
+            - name: KEYCLOAK_PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: billbuddy-config
+                  key: KEYCLOAK_PUBLIC_URL
+            - name: KEYCLOAK_ISSUER_URI
+              value: $(KEYCLOAK_PUBLIC_URL)/realms/billbuddy
           resources:
             requests:
               cpu: 250m

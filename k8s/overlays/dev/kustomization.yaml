@@ -8,6 +8,7 @@ resources:
   - namespace.yaml
   - ../../base
   - ../../ingress
+  - mailpit.yaml
 
 images:
   - name: billbuddy-backend
@@ -18,11 +19,18 @@ configMapGenerator:
     behavior: merge
     literals:
       - SPRING_PROFILES_ACTIVE=dev
+      # kubectl -n billbuddy-dev port-forward svc/keycloak 8180:8080
+      - KEYCLOAK_PUBLIC_URL=http://localhost:8180
+      - KC_SMTP_HOST=mailpit
+      - KC_SMTP_PORT=1025
 
 secretGenerator:
   - name: billbuddy-secrets
     envs:
       - secrets.env
+  - name: keycloak-secrets
+    envs:
+      - keycloak-secrets.env
 
 patches:
   - target:
