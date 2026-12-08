@@ -30,6 +30,21 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # One-off step after start: keeps the admin ("master") realm off the public address.
+  keycloak-setup:
+    image: quay.io/keycloak/keycloak:26.8.2
+    entrypoint: ["/bin/sh", "/opt/secure-master-realm.sh"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD}
+    volumes:
+      - ../infra/keycloak/secure-master-realm.sh:/opt/secure-master-realm.sh:ro
+    depends_on:
+      - keycloak
+    networks:
+      - billbuddy-net
+    restart: "no"
+
   keycloak-db:
     container_name: billbuddy-keycloak-db
     image: postgres:15-alpine

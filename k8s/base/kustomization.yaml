@@ -15,6 +15,7 @@ resources:
   - keycloak-service.yaml
   - keycloak-db-statefulset.yaml
   - keycloak-db-service.yaml
+  - keycloak-setup-job.yaml
   - ../../infra/keycloak
 
 # Non-secret settings. Secrets (DB passwords, Keycloak admin password, API keys) come from

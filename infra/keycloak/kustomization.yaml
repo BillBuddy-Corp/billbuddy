@@ -7,3 +7,6 @@ configMapGenerator:
   - name: keycloak-realms
     files:
       - realms/billbuddy-realm.json
+  - name: keycloak-scripts
+    files:
+      - secure-master-realm.sh

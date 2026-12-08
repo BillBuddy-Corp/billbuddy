@@ -94,7 +94,7 @@ jobs:
         run: |
           rsync -az --delete -e "ssh -i ~/.ssh/id_deploy" docker/ "ubuntu@$DEPLOY_HOST:/opt/billbuddy/docker/"
           rsync -az --exclude 'certs/' -e "ssh -i ~/.ssh/id_deploy" nginx/ "ubuntu@$DEPLOY_HOST:/opt/billbuddy/nginx/"
-          rsync -azR -e "ssh -i ~/.ssh/id_deploy" infra/keycloak/realms/ "ubuntu@$DEPLOY_HOST:/opt/billbuddy/"
+          rsync -azR -e "ssh -i ~/.ssh/id_deploy" infra/keycloak/realms/ infra/keycloak/secure-master-realm.sh "ubuntu@$DEPLOY_HOST:/opt/billbuddy/"
           rsync -az -e "ssh -i ~/.ssh/id_deploy" ci-cd/scripts/deploy.sh "ubuntu@$DEPLOY_HOST:/opt/billbuddy/deploy.sh"
       - name: Pull the image and restart
         env:
