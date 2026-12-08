@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -65,6 +66,21 @@ class AuthFlowIntegrationTest {
         JsonNode loginBody = objectMapper.readTree(loginResult.getResponse().getContentAsString());
         String firstRefreshToken = loginBody.get("refreshToken").asText();
 
+        // ---- only the access token authenticates; anonymous calls get 401 and no session ----
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + loginBody.get("accessToken").asText()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + firstRefreshToken))
+                .andExpect(status().isUnauthorized());
+
+        MvcResult anonymous = mockMvc.perform(get("/api/v1/users/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                .andReturn();
+        assertThat(anonymous.getRequest().getSession(false)).isNull();
+
         // ---- refresh (rotates the token) ----
         RefreshTokenRequest refreshRequest = new RefreshTokenRequest();
         refreshRequest.setRefreshToken(firstRefreshToken);
@@ -90,6 +106,16 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/refreshtoken")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(reuseRequest)))
+                .andExpect(status().isUnauthorized());
+
+        // ---- the replay also ends the session, so the newer token is dead too ----
+        RefreshTokenRequest afterReuseRequest = new RefreshTokenRequest();
+        afterReuseRequest.setRefreshToken(secondRefreshToken);
+        afterReuseRequest.setDeviceId(deviceId);
+
+        mockMvc.perform(post("/api/v1/auth/refreshtoken")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(afterReuseRequest)))
                 .andExpect(status().isUnauthorized());
 
         // ---- logout using the current (second) refresh token ----

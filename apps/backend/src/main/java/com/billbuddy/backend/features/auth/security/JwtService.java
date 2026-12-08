@@ -19,6 +19,12 @@ import java.util.UUID;
 @Component
 public class JwtService {
 
+    // Both tokens are signed with the same key, so the type claim is what stops
+    // a long-lived refresh token from being accepted as an access token.
+    public static final String TYPE_CLAIM = "type";
+    public static final String ACCESS_TYPE = "access";
+    public static final String REFRESH_TYPE = "refresh";
+
     private final Key signingKey;
     private final long accessTokenExpiryMinutes;
     private final long refreshTokenExpiryDays;
@@ -40,6 +46,7 @@ public class JwtService {
                 .setId(UUID.randomUUID().toString())
                 .setSubject(userId.toString())
                 .claim("email", email)
+                .claim(TYPE_CLAIM, ACCESS_TYPE)
                 .setIssuedAt(new Date())
                 .setExpiration(toDate(LocalDateTime.now().plusMinutes(accessTokenExpiryMinutes)))
                 .signWith(signingKey)
@@ -52,6 +59,7 @@ public class JwtService {
         return Jwts.builder()
                 .setId(UUID.randomUUID().toString())
                 .setSubject(userId.toString())
+                .claim(TYPE_CLAIM, REFRESH_TYPE)
                 .setIssuedAt(new Date())
                 .setExpiration(toDate(LocalDateTime.now().plusDays(refreshTokenExpiryDays)))
                 .signWith(signingKey)

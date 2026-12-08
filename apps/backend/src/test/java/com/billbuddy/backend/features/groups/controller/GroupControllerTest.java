@@ -55,6 +55,7 @@ class GroupControllerTest {
         Claims claims = mock(Claims.class);
         when(claims.getSubject()).thenReturn(String.valueOf(userId));
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
+        when(claims.get("type", String.class)).thenReturn("access");
         when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
     }
 
@@ -99,7 +100,7 @@ class GroupControllerTest {
     }
 
     @Test
-    void createGroup_returns403_whenNoAuthorizationHeader() throws Exception {
+    void createGroup_returns401_whenNoAuthorizationHeader() throws Exception {
         CreateGroupRequest request = new CreateGroupRequest();
         request.setName("Goa Trip");
         request.setDefaultCurrency("INR");
@@ -107,7 +108,7 @@ class GroupControllerTest {
         mockMvc.perform(post("/api/v1/groups")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

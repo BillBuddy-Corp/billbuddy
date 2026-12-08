@@ -51,6 +51,7 @@ class UserControllerTest {
         Claims claims = mock(Claims.class);
         when(claims.getSubject()).thenReturn(String.valueOf(userId));
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
+        when(claims.get("type", String.class)).thenReturn("access");
         when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
     }
 
@@ -70,9 +71,9 @@ class UserControllerTest {
     }
 
     @Test
-    void getProfile_returns403_whenNoAuthorizationHeader() throws Exception {
+    void getProfile_returns401_whenNoAuthorizationHeader() throws Exception {
         mockMvc.perform(get("/api/v1/users/me"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -55,6 +55,7 @@ class ExpenseControllerTest {
         Claims claims = mock(Claims.class);
         when(claims.getSubject()).thenReturn(String.valueOf(userId));
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
+        when(claims.get("type", String.class)).thenReturn("access");
         when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
     }
 
@@ -130,7 +131,7 @@ class ExpenseControllerTest {
     }
 
     @Test
-    void createExpense_returns403_whenNoAuthorizationHeader() throws Exception {
+    void createExpense_returns401_whenNoAuthorizationHeader() throws Exception {
         CreateExpenseRequest request = new CreateExpenseRequest();
         request.setDescription("Dinner");
         request.setAmount(new BigDecimal("90"));
@@ -144,7 +145,7 @@ class ExpenseControllerTest {
         mockMvc.perform(post("/api/v1/groups/10/expenses")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -174,9 +175,9 @@ class ExpenseControllerTest {
     }
 
     @Test
-    void suggestExchangeRate_returns403_whenNoAuthorizationHeader() throws Exception {
+    void suggestExchangeRate_returns401_whenNoAuthorizationHeader() throws Exception {
         mockMvc.perform(get("/api/v1/groups/10/expenses/exchange-rate")
                         .param("fromCurrency", "THB"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

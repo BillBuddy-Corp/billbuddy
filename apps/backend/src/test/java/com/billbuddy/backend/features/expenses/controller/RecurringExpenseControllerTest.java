@@ -56,6 +56,7 @@ class RecurringExpenseControllerTest {
         Claims claims = mock(Claims.class);
         when(claims.getSubject()).thenReturn(String.valueOf(userId));
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
+        when(claims.get("type", String.class)).thenReturn("access");
         when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
     }
 
@@ -111,11 +112,11 @@ class RecurringExpenseControllerTest {
     }
 
     @Test
-    void createTemplate_returns403_whenNoAuthorizationHeader() throws Exception {
+    void createTemplate_returns401_whenNoAuthorizationHeader() throws Exception {
         mockMvc.perform(post("/api/v1/groups/10/recurring-expenses")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(buildRequest())))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

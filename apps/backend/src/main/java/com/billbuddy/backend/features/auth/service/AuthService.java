@@ -190,7 +190,8 @@ public class AuthService {
 
     // ===================== REFRESH =====================
 
-    @Transactional
+    // dontRollbackOn: the revocation made on token reuse must survive the 401 that follows it
+    @Transactional(dontRollbackOn = InvalidCredentialsException.class)
     public LoginResponse refreshAccessToken(
             String rawRefreshToken,
             String deviceId,
@@ -206,6 +207,14 @@ public class AuthService {
                                 new InvalidCredentialsException("Invalid refresh token"));
 
         if (storedToken.isRevoked()) {
+            // A rotated-out token coming back means it may have been stolen, and we cannot
+            // tell who holds the current one. End this device's session so both must log in.
+            Long ownerId = storedToken.getUser().getId();
+            int ended = refreshTokenRepository.revokeActiveByUserIdAndDeviceId(ownerId, deviceId);
+            if (ended > 0) {
+                log.warn("Revoked refresh token reused, session ended, userId={}, deviceId={}",
+                        ownerId, deviceId);
+            }
             throw new InvalidCredentialsException("Refresh token revoked");
         }
 

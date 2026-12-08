@@ -54,6 +54,7 @@ class ExpenseDetailControllerTest {
         Claims claims = mock(Claims.class);
         when(claims.getSubject()).thenReturn(String.valueOf(userId));
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
+        when(claims.get("type", String.class)).thenReturn("access");
         when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
     }
 

@@ -51,6 +51,7 @@ class SettlementControllerTest {
         Claims claims = mock(Claims.class);
         when(claims.getSubject()).thenReturn(String.valueOf(userId));
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
+        when(claims.get("type", String.class)).thenReturn("access");
         when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
     }
 
@@ -115,7 +116,7 @@ class SettlementControllerTest {
     }
 
     @Test
-    void createSettlement_returns403_whenNoAuthorizationHeader() throws Exception {
+    void createSettlement_returns401_whenNoAuthorizationHeader() throws Exception {
         CreateSettlementRequest request = new CreateSettlementRequest();
         request.setPaidByUserId(2L);
         request.setPaidToUserId(1L);
@@ -125,7 +126,7 @@ class SettlementControllerTest {
         mockMvc.perform(post("/api/v1/groups/10/settlements")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

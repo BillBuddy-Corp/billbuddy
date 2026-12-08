@@ -70,6 +70,7 @@ class JwtAuthenticationFilterTest {
     @Test
     void doFilterInternal_authenticatesUser_whenBearerTokenValid() throws Exception {
         Claims claims = mock(Claims.class);
+        when(claims.get("type", String.class)).thenReturn("access");
         when(claims.getSubject()).thenReturn("42");
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
 
@@ -82,6 +83,20 @@ class JwtAuthenticationFilterTest {
         assertThat(authentication).isInstanceOf(UsernamePasswordAuthenticationToken.class);
         assertThat(authentication.getPrincipal()).isEqualTo(42L);
         assertThat(authentication.getAuthorities()).isEmpty();
+        verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    void doFilterInternal_doesNotAuthenticate_whenTokenIsARefreshToken() throws Exception {
+        Claims claims = mock(Claims.class);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+
+        when(request.getHeader("Authorization")).thenReturn("Bearer refresh-token");
+        when(jwtService.parseAndValidate("refresh-token")).thenReturn(claims);
+
+        filter.doFilterInternal(request, response, filterChain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
         verify(filterChain).doFilter(request, response);
     }
 

@@ -22,7 +22,7 @@ apiClient.interceptors.request.use((config) => {
 // Access tokens are short-lived (30 minutes) by design; the backend already
 // issues a 7-day refresh token at login specifically so the app doesn't have
 // to force a fresh login every 30 minutes, so use it. Concurrent requests
-// that all 403 around the same moment must share one refresh attempt --
+// that all get a 401 around the same moment must share one refresh attempt --
 // the refresh endpoint rotates (invalidates) the old refresh token, so a
 // second concurrent call using that same now-stale token would itself fail.
 let refreshInFlight: Promise<string | null> | null = null;
@@ -44,15 +44,10 @@ apiClient.interceptors.response.use(
   async (error) => {
     const original = error.config;
     const status = error.response?.status;
-    // The backend has no custom AuthenticationEntryPoint, so an expired or
-    // missing token surfaces as a plain 403 (Spring's default), same as a
-    // genuine permission error -- there's no way to tell them apart from
-    // the status code alone. Retrying a real permission error costs one
-    // extra round trip (refresh succeeds, retry 403s again for the real
-    // reason, and is not retried a second time); that's the tradeoff for
-    // not silently eating every real 403 without an original also existing.
+    // 401 means the access token is missing or expired, so refresh and retry once.
+    // 403 is a real permission error and is passed straight to the caller.
     const isAuthRoute = typeof original?.url === 'string' && original.url.includes('/auth/');
-    if ((status === 401 || status === 403) && original && !original._retriedAfterRefresh && !isAuthRoute) {
+    if (status === 401 && original && !original._retriedAfterRefresh && !isAuthRoute) {
       original._retriedAfterRefresh = true;
       try {
         refreshInFlight = refreshInFlight ?? refreshAccessToken();

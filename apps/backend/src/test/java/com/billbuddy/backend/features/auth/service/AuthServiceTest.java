@@ -394,6 +394,7 @@ class AuthServiceTest {
                 .isInstanceOf(InvalidCredentialsException.class)
                 .hasMessage("Refresh token revoked");
 
+        verify(refreshTokenRepository).revokeActiveByUserIdAndDeviceId(1L, "device-abc");
         verify(refreshTokenRepository, never()).save(any());
     }
 

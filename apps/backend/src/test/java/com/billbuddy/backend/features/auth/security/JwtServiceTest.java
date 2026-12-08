@@ -23,6 +23,7 @@ class JwtServiceTest {
 
         assertThat(claims.getSubject()).isEqualTo("42");
         assertThat(claims.get("email", String.class)).isEqualTo("jane@example.com");
+        assertThat(claims.get("type", String.class)).isEqualTo("access");
         assertThat(claims.getExpiration()).isAfter(claims.getIssuedAt());
     }
 
@@ -34,6 +35,7 @@ class JwtServiceTest {
 
         assertThat(claims.getSubject()).isEqualTo("42");
         assertThat(claims.get("email")).isNull();
+        assertThat(claims.get("type", String.class)).isEqualTo("refresh");
     }
 
     @Test

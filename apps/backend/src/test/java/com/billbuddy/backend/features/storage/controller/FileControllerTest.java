@@ -47,6 +47,7 @@ class FileControllerTest {
         Claims claims = mock(Claims.class);
         when(claims.getSubject()).thenReturn(String.valueOf(userId));
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
+        when(claims.get("type", String.class)).thenReturn("access");
         when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
     }
 
@@ -68,11 +69,11 @@ class FileControllerTest {
     }
 
     @Test
-    void upload_returns403_whenNoAuthorizationHeader() throws Exception {
+    void upload_returns401_whenNoAuthorizationHeader() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "photo.png", "image/png", "hello".getBytes());
 
         mockMvc.perform(multipart("/api/v1/files").file(file))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

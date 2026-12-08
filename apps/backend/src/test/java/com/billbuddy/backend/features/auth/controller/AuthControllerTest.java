@@ -80,6 +80,7 @@ class AuthControllerTest {
         Claims claims = mock(Claims.class);
         when(claims.getSubject()).thenReturn(String.valueOf(userId));
         when(claims.get("email", String.class)).thenReturn("jane@example.com");
+        when(claims.get("type", String.class)).thenReturn("access");
         when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
     }
 
@@ -232,7 +233,7 @@ class AuthControllerTest {
     // ===================== LOGOUT =====================
 
     @Test
-    void logout_returns403_whenNoAuthorizationHeaderProvided() throws Exception {
+    void logout_returns401_whenNoAuthorizationHeaderProvided() throws Exception {
         // SecurityConfig has no explicit AuthenticationEntryPoint, so Spring Security
         // falls back to Http403ForbiddenEntryPoint for unauthenticated access here.
         LogoutRequest request = new LogoutRequest();
@@ -242,7 +243,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/logout")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -385,7 +386,7 @@ class AuthControllerTest {
     }
 
     @Test
-    void changePassword_returns403_whenNoAuthorizationHeader() throws Exception {
+    void changePassword_returns401_whenNoAuthorizationHeader() throws Exception {
         ChangePasswordRequest request = new ChangePasswordRequest();
         request.setCurrentPassword("oldpassword");
         request.setNewPassword("newpassword123");
@@ -393,7 +394,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/change-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -457,9 +458,9 @@ class AuthControllerTest {
     }
 
     @Test
-    void resendVerification_returns403_whenNoAuthorizationHeader() throws Exception {
+    void resendVerification_returns401_whenNoAuthorizationHeader() throws Exception {
         mockMvc.perform(post("/api/v1/auth/verify-email/resend"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     // ===================== CHANGE EMAIL =====================
@@ -516,7 +517,7 @@ class AuthControllerTest {
     }
 
     @Test
-    void changeEmail_returns403_whenNoAuthorizationHeader() throws Exception {
+    void changeEmail_returns401_whenNoAuthorizationHeader() throws Exception {
         ChangeEmailRequest request = new ChangeEmailRequest();
         request.setNewEmail("newemail@example.com");
         request.setCurrentPassword("correctpassword");
@@ -524,7 +525,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/change-email")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -633,14 +634,14 @@ class AuthControllerTest {
     }
 
     @Test
-    void verifyMobile_returns403_whenNoAuthorizationHeader() throws Exception {
+    void verifyMobile_returns401_whenNoAuthorizationHeader() throws Exception {
         VerifyMobileRequest request = new VerifyMobileRequest();
         request.setCode("123456");
 
         mockMvc.perform(post("/api/v1/auth/verify-mobile")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     // ===================== RESEND MOBILE VERIFICATION =====================
@@ -669,8 +670,8 @@ class AuthControllerTest {
     }
 
     @Test
-    void resendMobileVerification_returns403_whenNoAuthorizationHeader() throws Exception {
+    void resendMobileVerification_returns401_whenNoAuthorizationHeader() throws Exception {
         mockMvc.perform(post("/api/v1/auth/verify-mobile/resend"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

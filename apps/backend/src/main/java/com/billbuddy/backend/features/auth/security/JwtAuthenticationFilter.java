@@ -44,6 +44,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // 2️⃣ Validate JWT (signature + expiry)
             Claims claims = jwtService.parseAndValidate(token);
 
+            // Only access tokens authenticate requests
+            if (!JwtService.ACCESS_TYPE.equals(claims.get(JwtService.TYPE_CLAIM, String.class))) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             Long userId = Long.parseLong(claims.getSubject());
             String email = claims.get("email", String.class);
 
