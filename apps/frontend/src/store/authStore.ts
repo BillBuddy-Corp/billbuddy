@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 
+import type { Tokens } from '../api/keycloak';
 import { getProfile } from '../api/users';
 import { setAccessToken, setOnSessionExpired, setOnTokensRefreshed, setRefreshToken } from '../api/tokenHolder';
 
@@ -12,13 +13,6 @@ export type AuthUser = {
   userId: number;
   email: string;
   fullName: string;
-  emailVerified: boolean;
-};
-
-type Session = {
-  user: Omit<AuthUser, 'emailVerified'>;
-  accessToken: string;
-  refreshToken: string;
 };
 
 type AuthState = {
@@ -26,55 +20,33 @@ type AuthState = {
   accessToken: string | null;
   refreshToken: string | null;
   isHydrated: boolean;
-  setSession: (session: Session) => Promise<boolean>;
+  setSession: (tokens: Tokens) => Promise<void>;
   clearSession: () => Promise<void>;
   hydrate: () => Promise<void>;
-  setEmailVerified: (emailVerified: boolean) => Promise<void>;
 };
 
-async function persistUser(user: AuthUser) {
-  await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
-}
-
-export const useAuthStore = create<AuthState>((set, get) => ({
+export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   accessToken: null,
   refreshToken: null,
   isHydrated: false,
 
-  setSession: async ({ user, accessToken, refreshToken }) => {
-    // Set the tokens first so an authenticated request (the profile fetch
-    // below) can actually go out before the store's own state updates.
+  setSession: async ({ accessToken, refreshToken }) => {
+    // Set the tokens first so the profile request below can go out authenticated.
     setAccessToken(accessToken);
     setRefreshToken(refreshToken);
 
-    let emailVerified = false;
-    try {
-      const profile = await getProfile();
-      emailVerified = profile.emailVerified;
-    } catch {
-      // Non-critical: falls back to "unverified", matching the safer
-      // default — a screen relying on this can always re-check later.
-    }
+    // Keycloak knows who signed in; the BillBuddy user id comes from the API, which creates
+    // the account on first login.
+    const profile = await getProfile();
+    const user: AuthUser = { userId: profile.id, email: profile.email, fullName: profile.fullName };
 
-    const fullUser: AuthUser = { ...user, emailVerified };
     await Promise.all([
       SecureStore.setItemAsync(ACCESS_TOKEN_KEY, accessToken),
       SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken),
-      persistUser(fullUser),
+      SecureStore.setItemAsync(USER_KEY, JSON.stringify(user)),
     ]);
-    set({ user: fullUser, accessToken, refreshToken });
-    return emailVerified;
-  },
-
-  setEmailVerified: async (emailVerified) => {
-    const current = get().user;
-    if (!current) {
-      return;
-    }
-    const updated: AuthUser = { ...current, emailVerified };
-    await persistUser(updated);
-    set({ user: updated });
+    set({ user, accessToken, refreshToken });
   },
 
   clearSession: async () => {

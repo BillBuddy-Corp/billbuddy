@@ -13,8 +13,6 @@ const linking: LinkingOptions<Record<string, unknown>> = {
   prefixes: [Linking.createURL('/'), 'billbuddy://'],
   config: {
     screens: {
-      ResetPassword: 'reset-password',
-      VerifyEmail: 'verify-email',
       JoinGroup: 'join-group',
     },
   },

@@ -5,7 +5,6 @@ export type UserProfile = {
   fullName: string;
   email: string;
   emailVerified: boolean;
-  pendingEmail: string | null;
   mobileNumber: string | null;
   mobileVerified: boolean;
   profilePicUrl: string | null;

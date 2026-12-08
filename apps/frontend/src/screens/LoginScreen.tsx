@@ -1,16 +1,15 @@
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { login } from '../api/auth';
 import { joinViaInvite } from '../api/invites';
+import { signIn } from '../api/keycloak';
 import { Button } from '../components/atoms/Button';
-import { TextField } from '../components/atoms/TextField';
-import { AuthCard } from '../components/molecules/AuthCard';
+import { Logo } from '../components/atoms/Logo';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useAuthStore } from '../store/authStore';
-import { getDeviceId } from '../utils/deviceId';
 import { getErrorMessage } from '../utils/errors';
 
 type Navigation = NativeStackNavigationProp<RootStackParamList, 'Login'>;
@@ -22,111 +21,55 @@ export function LoginScreen() {
   const pendingToken = route.params?.token;
   const setSession = useAuthStore((state) => state.setSession);
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState<'login' | 'register' | null>(null);
 
-  const handleLogin = async () => {
-    if (!email.trim() || !password) {
-      setError('Enter your email and password');
-      return;
-    }
+  const handleSignIn = async (mode: 'login' | 'register') => {
     setError(null);
-    setLoading(true);
+    setBusy(mode);
     try {
-      const deviceId = await getDeviceId();
-      const response = await login({ email: email.trim(), password, deviceId });
-      const emailVerified = await setSession({
-        user: {
-          userId: response.userId,
-          email: response.email,
-          fullName: response.fullName,
-        },
-        accessToken: response.accessToken,
-        refreshToken: response.refreshToken,
-      });
+      const tokens = await signIn(mode);
+      if (!tokens) {
+        return;
+      }
+      await setSession(tokens);
 
       if (pendingToken) {
         try {
-          const joinResponse = await joinViaInvite(pendingToken);
-          navigation.reset({
-            index: 0,
-            routes: [{ name: 'GroupDetail', params: { groupId: joinResponse.groupId } }],
-          });
+          const joined = await joinViaInvite(pendingToken);
+          navigation.reset({ index: 0, routes: [{ name: 'GroupDetail', params: { groupId: joined.groupId } }] });
           return;
-        } catch (joinErr) {
-          // The moment setSession resolves, hasSession flips true and this
-          // screen unmounts (RootNavigator swaps its conditional children),
-          // so any error state set here would never render. Fall through to
-          // the normal post-login destination instead of showing a doomed
-          // error message.
-          getErrorMessage(joinErr);
+        } catch {
+          // This screen unmounts as soon as the session exists, so there is nowhere to show the
+          // error: fall through to the normal destination.
         }
       }
-
-      navigation.reset({
-        index: 0,
-        routes: [{ name: emailVerified ? 'MainTabs' : 'VerifyEmail' }],
-      });
+      navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      setBusy(null);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <AuthCard
-          activeTab="login"
-          onTabChange={(tab) => tab === 'signup' && navigation.navigate('Signup', { token: pendingToken })}
-          tagline="Log in to split expenses with your group"
-        >
-          <TextField
-            label="Email"
-            placeholder="name@company.com"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
-          <TextField
-            label="Password"
-            placeholder="At least 8 characters"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
+    <SafeAreaView className="flex-1 items-center justify-center bg-background px-6">
+      <Logo />
+      <Text className="mt-4 text-2xl font-semibold text-ink">BillBuddy</Text>
+      <Text className="mt-2 text-center text-sm text-subtle">Split expenses with your group</Text>
 
-          <Pressable
-            onPress={() => navigation.navigate('ForgotPassword')}
-            className="mb-3.5 items-end"
-          >
-            <Text className="text-xs text-primary">Forgot password?</Text>
-          </Pressable>
-
-          {error ? <Text className="mb-3 text-sm text-red-400">{error}</Text> : null}
-
-          <View className="mb-4">
-            <Button label="Log in" onPress={handleLogin} loading={loading} />
-          </View>
-
-          <View className="mb-4 flex-row items-center">
-            <View className="h-px flex-1 bg-divider" />
-            <Text className="mx-2.5 text-xs text-subtle">or</Text>
-            <View className="h-px flex-1 bg-divider" />
-          </View>
-
-          <Button label="Continue with Google" variant="secondary" onPress={() => {}} />
-        </AuthCard>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <View className="mt-10 w-full max-w-xs">
+        {error ? <Text className="mb-3 text-center text-sm text-red-400">{error}</Text> : null}
+        <View className="mb-3">
+          <Button label="Log in" onPress={() => handleSignIn('login')} loading={busy === 'login'} />
+        </View>
+        <Button
+          label="Create account"
+          variant="secondary"
+          onPress={() => handleSignIn('register')}
+          loading={busy === 'register'}
+        />
+      </View>
+    </SafeAreaView>
   );
 }

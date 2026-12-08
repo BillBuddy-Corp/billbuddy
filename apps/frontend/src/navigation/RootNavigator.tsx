@@ -10,7 +10,6 @@ import { CreateGroupScreen } from '../screens/CreateGroupScreen';
 import { CurrencyPickerScreen } from '../screens/CurrencyPickerScreen';
 import { EditGroupScreen } from '../screens/EditGroupScreen';
 import { ExpenseDetailScreen } from '../screens/ExpenseDetailScreen';
-import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen';
 import { FriendDetailScreen } from '../screens/FriendDetailScreen';
 import { GroupDetailScreen } from '../screens/GroupDetailScreen';
 import { GroupSettingsScreen } from '../screens/GroupSettingsScreen';
@@ -19,9 +18,6 @@ import { ItemizedSplitScreen } from '../screens/ItemizedSplitScreen';
 import { SettleUpScreen } from '../screens/SettleUpScreen';
 import { JoinGroupParams, JoinGroupScreen } from '../screens/JoinGroupScreen';
 import { LoginScreen } from '../screens/LoginScreen';
-import { ResetPasswordParams, ResetPasswordScreen } from '../screens/ResetPasswordScreen';
-import { SignupScreen } from '../screens/SignupScreen';
-import { VerifyEmailParams, VerifyEmailScreen } from '../screens/VerifyEmailScreen';
 import { WhoPaidScreen } from '../screens/WhoPaidScreen';
 import { useAuthStore } from '../store/authStore';
 import { MainTabs } from './MainTabs';
@@ -36,8 +32,6 @@ import { MainTabs } from './MainTabs';
 // tab bar (a detail view, a modal-like create form).
 export type RootStackParamList = {
   Login: { token?: string };
-  Signup: { token?: string };
-  ForgotPassword: undefined;
   MainTabs: undefined;
   GroupDetail: { groupId: number };
   CreateGroup: undefined;
@@ -71,8 +65,6 @@ export type RootStackParamList = {
     | undefined;
   SettleUp: { groupId: number };
   Balances: { groupId: number };
-  ResetPassword: ResetPasswordParams;
-  VerifyEmail: VerifyEmailParams;
   JoinGroup: JoinGroupParams;
 };
 
@@ -178,14 +170,8 @@ export function RootNavigator() {
           />
         </>
       ) : (
-        <>
-          <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="Signup" component={SignupScreen} />
-          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-        </>
+        <Stack.Screen name="Login" component={LoginScreen} />
       )}
-      <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-      <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
       <Stack.Screen name="JoinGroup" component={JoinGroupScreen} />
     </Stack.Navigator>
   );

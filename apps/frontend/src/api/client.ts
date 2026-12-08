@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 import { ENV } from '../config/env';
+import { refreshTokens } from './keycloak';
 import { getAccessToken, getRefreshToken, notifySessionExpired, notifyTokensRefreshed } from './tokenHolder';
-import { getDeviceId } from '../utils/deviceId';
 
 export const apiClient = axios.create({
   baseURL: ENV.API_BASE_URL,
@@ -19,24 +19,18 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Access tokens are short-lived (30 minutes) by design; the backend already
-// issues a 7-day refresh token at login specifically so the app doesn't have
-// to force a fresh login every 30 minutes, so use it. Concurrent requests
-// that all get a 401 around the same moment must share one refresh attempt --
-// the refresh endpoint rotates (invalidates) the old refresh token, so a
-// second concurrent call using that same now-stale token would itself fail.
+// Access tokens are short-lived (15 minutes) by design; Keycloak also issues a refresh token so
+// the user is not sent back to the login page that often. Concurrent requests that all get a 401
+// around the same moment must share one refresh attempt -- Keycloak rotates the refresh token, so
+// a second call using the same, now stale, token would fail and end the session.
 let refreshInFlight: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) return null;
-  const deviceId = await getDeviceId();
-  // A bare axios call, not apiClient -- this must not go through the
-  // request interceptor's (stale) Authorization header or the response
-  // interceptor below, which would recurse.
-  const { data } = await axios.post(`${ENV.API_BASE_URL}/auth/refreshtoken`, { refreshToken, deviceId });
-  notifyTokensRefreshed(data.accessToken, data.refreshToken);
-  return data.accessToken as string;
+  const tokens = await refreshTokens(refreshToken);
+  notifyTokensRefreshed(tokens.accessToken, tokens.refreshToken);
+  return tokens.accessToken;
 }
 
 apiClient.interceptors.response.use(
@@ -46,8 +40,7 @@ apiClient.interceptors.response.use(
     const status = error.response?.status;
     // 401 means the access token is missing or expired, so refresh and retry once.
     // 403 is a real permission error and is passed straight to the caller.
-    const isAuthRoute = typeof original?.url === 'string' && original.url.includes('/auth/');
-    if (status === 401 && original && !original._retriedAfterRefresh && !isAuthRoute) {
+    if (status === 401 && original && !original._retriedAfterRefresh) {
       original._retriedAfterRefresh = true;
       try {
         refreshInFlight = refreshInFlight ?? refreshAccessToken();

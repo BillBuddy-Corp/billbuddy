@@ -1,27 +1,14 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { logout } from '../api/auth';
-import { RootStackParamList } from '../navigation/RootNavigator';
+import { endSession } from '../api/keycloak';
 import { useAuthStore } from '../store/authStore';
 import { avatarColor } from '../utils/avatarColor';
-import { getDeviceId } from '../utils/deviceId';
 
-// Navigating to VerifyEmail (a root-level screen) works via plain
-// navigate() bubbling up through the tab navigator automatically. Logout
-// does NOT use an explicit reset here on purpose: this screen is nested
-// inside MainTabs, so a reset() called on this local navigation object
-// would only reset the tab navigator, not the root stack. clearSession()
-// flips hasSession false, which removes MainTabs from the root stack's
-// conditional screens entirely — React Navigation's documented behavior
-// for this pattern is to fall back to the newly-available default (Login)
-// automatically, regardless of how deeply the removed screen was nested.
-type Navigation = NativeStackNavigationProp<RootStackParamList, 'MainTabs'>;
-
+// Logout does not navigate explicitly: clearSession() flips hasSession to false, which removes
+// MainTabs from the root stack, and React Navigation falls back to the Login screen.
 function PreferenceRow({
   icon,
   label,
@@ -55,7 +42,6 @@ function PreferenceRow({
 }
 
 export function AccountScreen() {
-  const navigation = useNavigation<Navigation>();
   const user = useAuthStore((state) => state.user);
   const refreshToken = useAuthStore((state) => state.refreshToken);
   const clearSession = useAuthStore((state) => state.clearSession);
@@ -65,12 +51,11 @@ export function AccountScreen() {
     setLoggingOut(true);
     try {
       if (refreshToken) {
-        const deviceId = await getDeviceId();
-        await logout({ refreshToken, deviceId });
+        await endSession(refreshToken);
       }
     } catch {
       // Best-effort: the user can still log out locally even if the
-      // revoke call fails (offline, expired token, etc).
+      // call to Keycloak fails (offline, expired token, etc).
     } finally {
       await clearSession();
       setLoggingOut(false);
@@ -101,13 +86,6 @@ export function AccountScreen() {
       </View>
 
       <Text className="px-5 pb-2 pt-6 text-xs font-medium uppercase text-subtle">Preferences</Text>
-      {user && !user.emailVerified ? (
-        <PreferenceRow
-          icon="email-alert-outline"
-          label="Verify your email"
-          onPress={() => navigation.navigate('VerifyEmail', {})}
-        />
-      ) : null}
       <PreferenceRow icon="logout" label="Log out" onPress={handleLogout} loading={loggingOut} destructive />
     </SafeAreaView>
   );

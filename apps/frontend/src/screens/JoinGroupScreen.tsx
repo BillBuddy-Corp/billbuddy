@@ -54,7 +54,7 @@ export function JoinGroupScreen() {
   };
 
   useEffect(() => {
-    // Skip when not logged in: hasSession renders the Login/Signup prompt
+    // Skip when not logged in: hasSession renders the sign-in prompt
     // below instead, and joining requires an authenticated request.
     if (hasSession && pendingToken) {
       runJoin(pendingToken);
@@ -72,19 +72,10 @@ export function JoinGroupScreen() {
           Log in or create an account to join.
         </Text>
         <View className="mt-6 w-full max-w-xs">
-          <View className="mb-3">
-            <Button
-              label="Log in"
-              onPress={() =>
-                navigation.reset({ index: 0, routes: [{ name: 'Login', params: { token: pendingToken } }] })
-              }
-            />
-          </View>
           <Button
-            label="Create account"
-            variant="secondary"
+            label="Log in or sign up"
             onPress={() =>
-              navigation.reset({ index: 0, routes: [{ name: 'Signup', params: { token: pendingToken } }] })
+              navigation.reset({ index: 0, routes: [{ name: 'Login', params: { token: pendingToken } }] })
             }
           />
         </View>

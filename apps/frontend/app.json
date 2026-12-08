@@ -37,7 +37,8 @@
           "photosPermission": "BillBuddy needs access to your photos to attach a receipt.",
           "cameraPermission": "BillBuddy needs access to your camera to photograph a receipt."
         }
-      ]
+      ],
+      "expo-web-browser"
     ]
   }
 }
