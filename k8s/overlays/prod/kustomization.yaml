@@ -1,0 +1,59 @@
+# Production: CI sets the image tag with `kustomize edit set image` before applying.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: billbuddy
+
+resources:
+  - namespace.yaml
+  - ../../base
+  - ../../ingress
+
+images:
+  - name: billbuddy-backend
+    newName: ghcr.io/billbuddy-corp/billbuddy-backend
+    newTag: latest
+
+secretGenerator:
+  - name: billbuddy-secrets
+    envs:
+      - secrets.env
+
+patches:
+  - target:
+      kind: Ingress
+      name: billbuddy
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: api.billbuddy.example.com
+      - op: add
+        path: /spec/tls
+        value:
+          - hosts: [api.billbuddy.example.com]
+            secretName: billbuddy-tls
+      - op: add
+        path: /metadata/annotations/cert-manager.io~1cluster-issuer
+        value: letsencrypt-prod
+  - target:
+      kind: Deployment
+      name: backend
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 500m
+            memory: 768Mi
+          limits:
+            memory: 1Gi
+  - target:
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 20Gi

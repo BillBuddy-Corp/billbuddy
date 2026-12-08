@@ -25,9 +25,11 @@ Photograph a receipt and Claude's vision API reads it via structured tool-use: m
 
 ## Tech stack
 
-**Backend** — Java, Spring Boot, Spring Security, Spring Data JPA, PostgreSQL, JWT (access + refresh token rotation), Docker, Claude API (Anthropic), Maven, JUnit/Mockito
+**Backend**: Java, Spring Boot, Spring Security, Spring Data JPA, PostgreSQL, JWT (access + refresh token rotation), Claude API (Anthropic), Maven, JUnit/Mockito
 
-**Frontend** — TypeScript, React Native (Expo), React Navigation, Zustand, Axios, NativeWind/Tailwind
+**Frontend**: TypeScript, React Native (Expo), React Navigation, Zustand, Axios, NativeWind/Tailwind
+
+**Infrastructure**: Docker and Docker Compose, Nginx (TLS, rate limiting), Kubernetes with Kustomize (dev and prod overlays), Terraform on AWS (VPC, EC2, Elastic IP), GitHub Actions CI/CD with GitHub Container Registry
 
 ## Features
 
@@ -59,7 +61,7 @@ Frontend conventions: [`apps/frontend/docs/frontend-architecture.md`](apps/front
 
 ```bash
 cp .env.example .env   # fill in the placeholder values
-docker compose -f docker/docker-compose.yml up -d
+scripts/start-dev.sh
 ```
 
 The API comes up on `http://localhost:8080` (Swagger UI at `/swagger-ui.html`). Then, from `apps/frontend`:
@@ -68,3 +70,13 @@ The API comes up on `http://localhost:8080` (Swagger UI at `/swagger-ui.html`). 
 npm install
 npx expo run:ios      # or: npx expo run:android
 ```
+
+## Deployment
+
+Every pull request runs CI (backend tests, frontend type check, Docker build, Kubernetes render, Terraform validate). Merges to `main` build an image, push it to GitHub Container Registry and deploy it to an AWS host provisioned with Terraform, running Docker Compose behind Nginx. The same image runs on Kubernetes through the Kustomize overlays.
+
+- [Architecture](docs/architecture.md)
+- [Deployment and CI/CD](docs/deployment.md)
+- [Docker](docs/docker.md)
+- [Nginx](docs/nginx.md)
+- [Kubernetes](docs/kubernetes.md)
