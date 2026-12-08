@@ -6,13 +6,15 @@
 
 Creates a few demo users (development only), then signs in the same way the apps do
 (Authorization Code + PKCE, and SAML through the partner identity provider) and checks
-what each caller may and may not do. Standard library only.
+what each caller may and may not do. It also registers a throwaway account and reads the
+verification email from Mailpit. Standard library only.
 """
 import base64
 import hashlib
 import html.parser
 import json
 import os
+import re
 import secrets
 import sys
 import time
@@ -22,6 +24,7 @@ import urllib.request
 
 KEYCLOAK = os.environ.get("KEYCLOAK_URL", "http://localhost:8180")
 API = os.environ.get("API_URL", "http://localhost:8080/api/v1")
+MAILPIT = os.environ.get("MAILPIT_URL", "http://localhost:8025")
 ADMIN_USER = os.environ.get("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin-dev-only")
 DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "Demo-pass-123")  # local demo accounts only
@@ -115,44 +118,97 @@ class Forms(html.parser.HTMLParser):
             self.forms[-1]["inputs"][attrs["name"]] = attrs.get("value", "")
 
 
-def browse(url, username, password):
-    """Follows redirects and submits login / SAML forms until Keycloak redirects back to the app."""
-    cookies = {}  # (name, path) -> value: each realm has same-named cookies on its own path
-    data = None
-    for _ in range(25):
-        path = urllib.parse.urlsplit(url).path
-        jar = "; ".join(f"{name}={value}" for (name, scope), value in cookies.items() if path.startswith(scope))
-        headers = {"Cookie": jar} if jar else {}
-        if data is None:
-            status, response, body = http(url, headers=headers)
-        else:
-            status, response, body = post_form(url, data, headers)
-        for header in response.get_all("Set-Cookie") or []:
-            parts = [part.strip() for part in header.split(";")]
-            name, _, value = parts[0].partition("=")
-            scope = next((p[5:] for p in parts[1:] if p.lower().startswith("path=")), "/")
-            cookies[(name, scope)] = value
+class Browser:
+    """Keeps cookies and follows redirects until there is a page to read or the app is reached."""
 
-        location = response.get("Location")
-        if status in (302, 303) and location:
+    def __init__(self):
+        self.cookies = {}  # (name, path) -> value: each realm has same-named cookies on its own path
+
+    def open(self, url, data=None):
+        """Returns (url, status, body). A url starting with REDIRECT means we are back in the app."""
+        for _ in range(25):
+            path = urllib.parse.urlsplit(url).path
+            jar = "; ".join(f"{name}={value}" for (name, scope), value in self.cookies.items()
+                            if path.startswith(scope))
+            headers = {"Cookie": jar} if jar else {}
+            if data is None:
+                status, response, body = http(url, headers=headers)
+            else:
+                status, response, body = post_form(url, data, headers)
+            for header in response.get_all("Set-Cookie") or []:
+                parts = [part.strip() for part in header.split(";")]
+                name, _, value = parts[0].partition("=")
+                scope = next((p[5:] for p in parts[1:] if p.lower().startswith("path=")), "/")
+                self.cookies[(name, scope)] = value
+
+            location = response.get("Location")
+            if status not in (302, 303) or not location:
+                return url, status, body
             if location.startswith(REDIRECT):
-                return dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(location).query))
+                return location, status, body
             url, data = urllib.parse.urljoin(url, location), None
-            continue
+        raise RuntimeError("too many redirects")
 
-        parser = Forms()
-        parser.feed(body)
-        form = next((f for f in parser.forms if f["action"]), None)
-        if status == 200 and form:
-            fields = dict(form["inputs"])
-            if "password" in fields:
-                fields.update(username=username, password=password)
-            elif not {"SAMLRequest", "SAMLResponse"} & fields.keys():
-                raise RuntimeError(f"unexpected page during login: {url}")
-            url, data = urllib.parse.urljoin(url, form["action"]), fields
-            continue
-        raise RuntimeError(f"login stopped with HTTP {status} at {url}")
-    raise RuntimeError("too many redirects")
+
+def first_form(body):
+    parser = Forms()
+    parser.feed(body)
+    return next((form for form in parser.forms if form["action"]), None)
+
+
+def callback_params(url):
+    return dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+
+
+def browse(url, username, password):
+    """Submits login and SAML forms until Keycloak redirects back to the app."""
+    browser = Browser()
+    url, status, body = browser.open(url)
+    for _ in range(10):
+        if url.startswith(REDIRECT):
+            return callback_params(url)
+        form = first_form(body)
+        if status != 200 or not form:
+            raise RuntimeError(f"login stopped with HTTP {status} at {url}")
+        fields = dict(form["inputs"])
+        if "password" in fields:
+            fields.update(username=username, password=password)
+        elif not {"SAMLRequest", "SAMLResponse"} & fields.keys():
+            raise RuntimeError(f"unexpected page during login: {url}")
+        url, status, body = browser.open(urllib.parse.urljoin(url, form["action"]), fields)
+    raise RuntimeError("too many login pages")
+
+
+def verification_link(email):
+    for _ in range(20):
+        _, _, found = http(f"{MAILPIT}/api/v1/search?query={urllib.parse.quote('to:' + email)}")
+        messages = json.loads(found)["messages"]
+        if messages:
+            _, _, message = http(f"{MAILPIT}/api/v1/message/{messages[0]['ID']}")
+            return re.search(r"https?://\S*action-token\S*", json.loads(message)["Text"]).group(0)
+        time.sleep(0.5)
+    raise RuntimeError(f"no verification email arrived for {email}")
+
+
+def register(email):
+    """Signs up like a new user: details, emailed link, then password. Returns (waited, tokens)."""
+    browser = Browser()
+    verifier, challenge = pkce_pair()
+    url, _, body = browser.open(authorize_url(challenge, prompt="create"))
+    form = first_form(body)
+    url, _, body = browser.open(urllib.parse.urljoin(url, form["action"]),
+                                {**form["inputs"], "email": email, "firstName": "New", "lastName": "User"})
+    waited = not url.startswith(REDIRECT) and "verify your email" in body
+
+    url, _, body = browser.open(verification_link(email))
+    form = first_form(body)
+    url, _, _ = browser.open(urllib.parse.urljoin(url, form["action"]),
+                             {**form["inputs"], "password-new": DEMO_PASSWORD, "password-confirm": DEMO_PASSWORD})
+    status, tokens = token_request(grant_type="authorization_code", code=callback_params(url)["code"],
+                                   redirect_uri=REDIRECT, code_verifier=verifier)
+    if status != 200:
+        raise RuntimeError(f"code exchange failed: {tokens}")
+    return waited, tokens
 
 
 def pkce_pair():
@@ -252,6 +308,14 @@ def main():
     if "refresh_token" in rotated:
         status, _ = token_request(grant_type="refresh_token", refresh_token=rotated["refresh_token"])
         check("the replay also ends the session", status == 400, str(status))
+
+    print("\nSelf registration")
+    email = f"new-{secrets.token_hex(4)}@example.com"
+    waited, new_user = register(email)
+    check("no access until the email address is verified", waited)
+    status, _, body = api("/users/me", new_user["access_token"])
+    check("a verified new account gets a BillBuddy profile on first request",
+          status == 200 and json.loads(body)["email"] == email, str(status))
 
     print("\nSAML sign-in through the partner identity provider")
     partner = sign_in(PARTNER[0], kc_idp_hint="partner-sso")["access_token"]
