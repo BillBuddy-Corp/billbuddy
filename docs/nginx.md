@@ -24,4 +24,4 @@ Nginx sits in front of the backend and Keycloak in the Docker Compose deployment
 | `nginx/snippets/keycloak.conf` | The proxy settings plus the larger buffers Keycloak needs. |
 | `nginx/certs/` | `fullchain.pem` and `privkey.pem` (gitignored). |
 
-Test a config change without restarting: `docker exec billbuddy-nginx nginx -t && docker exec billbuddy-nginx nginx -s reload`.
+Test a config change without restarting: `docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.prod.yml exec nginx sh -c 'nginx -t && nginx -s reload'`.

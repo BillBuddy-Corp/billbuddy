@@ -1,10 +1,8 @@
 services:
   backend:
-    container_name: billbuddy-backend
     build:
       context: ../apps/backend
       dockerfile: Dockerfile
-    image: billbuddy-backend
     ports:
       - "8080:8080"
     env_file:
@@ -23,7 +21,6 @@ services:
 
   db:
     image: postgres:15-alpine
-    container_name: billbuddy-db
     env_file:
       - ../.env
     healthcheck:
@@ -38,7 +35,6 @@ services:
 
   # Authentication server. The realm (clients, roles) is imported from infra/keycloak.
   keycloak:
-    container_name: billbuddy-keycloak
     image: quay.io/keycloak/keycloak:26.8.2
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}

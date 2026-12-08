@@ -71,6 +71,8 @@ npm install
 npx expo run:ios      # or: npx expo run:android
 ```
 
+Quicker on the iOS simulator, using Expo Go: `npx expo start --localhost --ios`. The `--localhost` matters, because Keycloak only accepts sign-in redirects to that address.
+
 ## Deployment
 
 Every pull request runs CI (backend tests, frontend type check, Docker build, Kubernetes render, Terraform validate). Merges to `main` build an image, push it to GitHub Container Registry and deploy it to an AWS host provisioned with Terraform, running Docker Compose behind Nginx. The same image runs on Kubernetes through the Kustomize overlays.
