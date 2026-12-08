@@ -17,6 +17,12 @@ The app uses the Authorization Code flow with PKCE (`S256`). Its client, `billbu
 
 Realm settings (`infra/keycloak/realms/billbuddy-realm.json`): access tokens last 15 minutes; refresh tokens are single use and rotate; a session ends after 7 days idle or 30 days in total; email must be verified; passwords need at least 8 characters; repeated wrong passwords lock the account temporarily.
 
+## Managing the account
+
+Users do this on Keycloak's own account page, `{keycloak}/realms/billbuddy/account`: name, email, password and signed-in devices. A new email takes effect only after it is confirmed from that inbox, and the BillBuddy user follows it on the next request. A forgotten password is reset from the login page. The app does not link to the account page yet.
+
+Registration sends a verification link. If the link opens in a different browser from the one that started registration (usual on a phone, where the mail app opens its own), Keycloak finishes the account there but cannot send the user back to the app. They close the sign-in sheet and tap **Log in**.
+
 ## What the API checks
 
 Every request needs `Authorization: Bearer <accessToken>`. Spring Security rejects the request with `401` and a `WWW-Authenticate: Bearer` header unless all of these hold:
@@ -43,7 +49,7 @@ BillBuddy keeps its own `users` row, which owns groups, expenses and balances. O
 2. Otherwise a row with this email exists and is not linked yet: link it. This is how accounts created before Keycloak keep their data. It is safe only because the email is verified.
 3. Otherwise create a new row.
 
-A row that is already linked to a different Keycloak account is never reassigned.
+A row that is already linked to a different Keycloak account is never reassigned. So if a Keycloak account is deleted and registered again, or Keycloak's database is lost while BillBuddy's is kept, the request gets `401` until someone clears `keycloak_subject` on that row.
 
 ## Authorization
 

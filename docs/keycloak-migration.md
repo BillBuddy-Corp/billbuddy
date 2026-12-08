@@ -45,6 +45,8 @@ Their groups and expenses hang off the BillBuddy user row, which stays. Password
 
 The link happens only for a **verified** email. Otherwise anyone could register your address and take over your data.
 
+An upgraded database still holds the old password hashes and token tables. Nothing reads them, and a real migration would delete them once everyone has moved.
+
 ## Design decisions
 
 - **RS256 rather than a shared secret.** Only Keycloak holds the private key; services get the public key and cannot create tokens.
@@ -57,6 +59,8 @@ The link happens only for a **verified** email. Otherwise anyone could register 
 
 - 422 backend tests. The security tests run a real key server and sign real RS256 tokens, covering wrong issuer, wrong audience, expiry, a wrong key and unverified email.
 - `scripts/auth_check.py` signs in against a running stack and checks PKCE, token misuse, roles, group membership, refresh rotation, and registration with email verification.
+- An account and group created with the old backend are still there after switching to this one and registering the same email in Keycloak.
+- By hand against a running stack: logout, password reset, email change and the lockout after wrong passwords.
 - On the iOS simulator: password sign-in, sign-out and the registration page.
 - The production-style Compose stack (Keycloak in production mode with Postgres, behind Nginx with TLS): the script passes, the admin console is not reachable from outside, and the SMS code endpoint is rate limited.
 - Kubernetes on a local kind cluster: the script passes.
@@ -69,3 +73,5 @@ The link happens only for a **verified** email. Otherwise anyone could register 
 - The `exp://` redirect addresses are for development with Expo Go. Remove them for a real launch.
 - Changing a realm file does not update a realm that already exists. Real changes would need a migration tool such as `keycloak-config-cli` or Terraform.
 - There is no admin web page. The two `/admin` endpoints show the role check.
+- The app has no link to Keycloak's account page, and after registering on a phone the user may need to tap **Log in** once more.
+- Keycloak's pages use its default theme.
