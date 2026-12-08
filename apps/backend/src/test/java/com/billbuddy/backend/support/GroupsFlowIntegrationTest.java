@@ -1,7 +1,5 @@
 package com.billbuddy.backend.support;
 
-import com.billbuddy.backend.features.auth.dto.request.LoginRequest;
-import com.billbuddy.backend.features.auth.dto.request.SignupRequest;
 import com.billbuddy.backend.features.groups.dto.request.ChangeMemberRoleRequest;
 import com.billbuddy.backend.features.groups.dto.request.CreateGroupRequest;
 import com.billbuddy.backend.features.groups.dto.request.JoinInviteRequest;
@@ -14,6 +12,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -34,38 +34,24 @@ class GroupsFlowIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private String signupAndLogin(String emailPrefix, String deviceId) throws Exception {
-        String email = emailPrefix + "-" + System.nanoTime() + "@example.com";
+    // The first authenticated call creates the user, as a first login through Keycloak would.
+    private String login(String emailPrefix) throws Exception {
+        String unique = emailPrefix + "-" + System.nanoTime();
+        String token = TestIdentityProvider.token(unique, unique + "@example.com", "Test User");
+        mockMvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        return token;
+    }
 
-        SignupRequest signup = new SignupRequest();
-        signup.setFullName("Test User");
-        signup.setEmail(email);
-        signup.setPassword("password123");
-
-        mockMvc.perform(post("/api/v1/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(signup)))
-                .andExpect(status().isCreated());
-
-        LoginRequest login = new LoginRequest();
-        login.setEmail(email);
-        login.setPassword("password123");
-        login.setDeviceId(deviceId);
-
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(login)))
-                .andExpect(status().isOk())
-                .andReturn();
-
-        return objectMapper.readTree(result.getResponse().getContentAsString())
-                .get("accessToken").asText();
+    @DynamicPropertySource
+    static void identityProvider(DynamicPropertyRegistry registry) {
+        TestIdentityProvider.register(registry);
     }
 
     @Test
     void groupLifecycle_createInviteJoinRoleChangeAndLastAdminGuard() throws Exception {
-        String adminToken = signupAndLogin("admin", "device-admin");
-        String memberToken = signupAndLogin("member", "device-member");
+        String adminToken = login("admin");
+        String memberToken = login("member");
 
         // ---- create group: creator becomes Admin ----
         CreateGroupRequest createRequest = new CreateGroupRequest();

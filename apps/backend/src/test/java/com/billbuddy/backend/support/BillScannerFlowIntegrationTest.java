@@ -1,8 +1,6 @@
 package com.billbuddy.backend.support;
 
 import com.billbuddy.backend.exception.ReceiptScanFailedException;
-import com.billbuddy.backend.features.auth.dto.request.LoginRequest;
-import com.billbuddy.backend.features.auth.dto.request.SignupRequest;
 import com.billbuddy.backend.features.billscanner.service.ReceiptScannerService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,6 +12,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -24,6 +24,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -45,30 +46,19 @@ class BillScannerFlowIntegrationTest {
     private record LoggedInUser(Long userId, String token) {
     }
 
-    private LoggedInUser signupAndLogin(String emailPrefix, String deviceId) throws Exception {
-        String email = emailPrefix + "-" + System.nanoTime() + "@example.com";
-
-        SignupRequest signup = new SignupRequest();
-        signup.setFullName("Test User");
-        signup.setEmail(email);
-        signup.setPassword("password123");
-        mockMvc.perform(post("/api/v1/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(signup)))
-                .andExpect(status().isCreated());
-
-        LoginRequest login = new LoginRequest();
-        login.setEmail(email);
-        login.setPassword("password123");
-        login.setDeviceId(deviceId);
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(login)))
+    // The first authenticated call creates the user, as a first login through Keycloak would.
+    private LoggedInUser login(String emailPrefix) throws Exception {
+        String unique = emailPrefix + "-" + System.nanoTime();
+        String token = TestIdentityProvider.token(unique, unique + "@example.com", "Test User");
+        MvcResult me = mockMvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andReturn();
+        return new LoggedInUser(objectMapper.readTree(me.getResponse().getContentAsString()).get("id").asLong(), token);
+    }
 
-        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
-        return new LoggedInUser(body.get("userId").asLong(), body.get("accessToken").asText());
+    @DynamicPropertySource
+    static void identityProvider(DynamicPropertyRegistry registry) {
+        TestIdentityProvider.register(registry);
     }
 
     private long uploadFile(String token) throws Exception {
@@ -98,7 +88,7 @@ class BillScannerFlowIntegrationTest {
 
     @Test
     void scanReceipt_returnsExtractedData_andCachesOnSecondCall() throws Exception {
-        LoggedInUser jane = signupAndLogin("jane", "device-jane");
+        LoggedInUser jane = login("jane");
         long fileId = uploadFile(jane.token());
 
         when(receiptScannerService.scan(any(), any())).thenReturn(sampleScannedReceipt());
@@ -124,8 +114,8 @@ class BillScannerFlowIntegrationTest {
 
     @Test
     void scanReceipt_returns403_whenRequesterDidNotUploadTheFile() throws Exception {
-        LoggedInUser jane = signupAndLogin("jane", "device-jane");
-        LoggedInUser bob = signupAndLogin("bob", "device-bob");
+        LoggedInUser jane = login("jane");
+        LoggedInUser bob = login("bob");
         long fileId = uploadFile(jane.token());
 
         mockMvc.perform(post("/api/v1/files/" + fileId + "/scan-receipt")
@@ -137,7 +127,7 @@ class BillScannerFlowIntegrationTest {
 
     @Test
     void scanReceipt_returns400_whenImageIsNotAReceipt() throws Exception {
-        LoggedInUser jane = signupAndLogin("jane", "device-jane");
+        LoggedInUser jane = login("jane");
         long fileId = uploadFile(jane.token());
 
         when(receiptScannerService.scan(any(), any()))

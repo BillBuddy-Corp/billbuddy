@@ -29,7 +29,7 @@ class OtpAttemptServiceTest {
 
     @Test
     void consumeAttempt_decrementsAndSaves_whenOtpExists() {
-        User user = User.signupWithEmail("jane@example.com", "hashed-password", "Jane", "+919876543210");
+        User user = User.register(null, "jane@example.com", "Jane", "+919876543210");
         MobileOtp otp = MobileOtp.create(user, TokenHashUtil.sha256("123456"), LocalDateTime.now().plusMinutes(10), 5);
         ReflectionTestUtils.setField(otp, "id", 100L);
         when(mobileOtpRepository.findById(100L)).thenReturn(Optional.of(otp));

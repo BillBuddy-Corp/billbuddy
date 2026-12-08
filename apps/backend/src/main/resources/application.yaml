@@ -22,26 +22,24 @@ spring:
           starttls:
             enable: true
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # "iss" every token must carry: the address clients use to reach Keycloak
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/billbuddy}
+          # where this app fetches the public signing keys (differs inside Docker/Kubernetes)
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/billbuddy/protocol/openid-connect/certs}
+          # "aud" every token must carry, so tokens minted for other services are refused
+          audiences: ${KEYCLOAK_AUDIENCE:billbuddy-api}
+
   servlet:
     multipart:
       max-file-size: 5MB
       max-request-size: 5MB
 
-jwt:
-  secret: ${JWT_SECRET}
-  access-token-expiry-minutes: ${JWT_EXPIRATION_MINUTES}
-  refresh-token-expiry-days: ${JWT_REFRESH_TOKEN_EXPIRY_DAYS}
-
-google:
-  client-id: ${GOOGLE_CLIENT_ID}
-
 invite:
   email-expiry-days: ${INVITE_EMAIL_EXPIRY_DAYS:7}
-
-auth-token:
-  password-reset-expiry-minutes: ${PASSWORD_RESET_EXPIRY_MINUTES:60}
-  email-verification-expiry-hours: ${EMAIL_VERIFICATION_EXPIRY_HOURS:24}
-  email-change-expiry-minutes: ${EMAIL_CHANGE_EXPIRY_MINUTES:60}
 
 otp:
   expiry-minutes: ${OTP_EXPIRY_MINUTES:10}
@@ -61,10 +59,9 @@ fx:
 
 app:
   join-link-base-url: ${JOIN_LINK_BASE_URL:billbuddy://join-group}
-  reset-password-base-url: ${RESET_PASSWORD_BASE_URL:billbuddy://reset-password}
-  verify-email-base-url: ${VERIFY_EMAIL_BASE_URL:billbuddy://verify-email}
-  email-change-base-url: ${EMAIL_CHANGE_BASE_URL:http://localhost:3000/auth/confirm-email-change}
   upload-dir: ${UPLOAD_DIR:/app/uploads}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 springdoc:
   api-docs:

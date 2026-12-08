@@ -2,12 +2,13 @@ package com.billbuddy.backend.features.settlements.controller;
 
 import com.billbuddy.backend.config.SecurityConfig;
 import com.billbuddy.backend.exception.NotSettlementOwnerException;
-import com.billbuddy.backend.features.auth.security.JwtService;
+import com.billbuddy.backend.features.auth.service.UserProvisioningService;
+import com.billbuddy.backend.support.TestTokens;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import com.billbuddy.backend.features.settlements.dto.request.UpdateSettlementRequest;
 import com.billbuddy.backend.features.settlements.dto.response.SettlementResponse;
 import com.billbuddy.backend.features.settlements.service.SettlementService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -22,7 +23,6 @@ import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,16 +43,15 @@ class SettlementDetailControllerTest {
     private SettlementService settlementService;
 
     @MockBean
-    private JwtService jwtService;
+    private JwtDecoder jwtDecoder;
+
+    @MockBean
+    private UserProvisioningService userProvisioningService;
 
     private static final String VALID_TOKEN = "valid-access-token";
 
     private void stubValidAccessToken(Long userId) {
-        Claims claims = mock(Claims.class);
-        when(claims.getSubject()).thenReturn(String.valueOf(userId));
-        when(claims.get("email", String.class)).thenReturn("jane@example.com");
-        when(claims.get("type", String.class)).thenReturn("access");
-        when(jwtService.parseAndValidate(VALID_TOKEN)).thenReturn(claims);
+        TestTokens.stub(jwtDecoder, userProvisioningService, VALID_TOKEN, userId);
     }
 
     private SettlementResponse sampleResponse() {

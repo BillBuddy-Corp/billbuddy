@@ -1,7 +1,5 @@
 package com.billbuddy.backend.support;
 
-import com.billbuddy.backend.features.auth.dto.request.LoginRequest;
-import com.billbuddy.backend.features.auth.dto.request.SignupRequest;
 import com.billbuddy.backend.features.expenses.dto.request.CreateExpenseRequest;
 import com.billbuddy.backend.features.expenses.dto.request.PayerEntry;
 import com.billbuddy.backend.features.expenses.model.SplitType;
@@ -17,6 +15,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -42,30 +42,19 @@ class SettlementsFlowIntegrationTest {
     private record LoggedInUser(Long userId, String token) {
     }
 
-    private LoggedInUser signupAndLogin(String emailPrefix, String deviceId) throws Exception {
-        String email = emailPrefix + "-" + System.nanoTime() + "@example.com";
-
-        SignupRequest signup = new SignupRequest();
-        signup.setFullName("Test User");
-        signup.setEmail(email);
-        signup.setPassword("password123");
-        mockMvc.perform(post("/api/v1/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(signup)))
-                .andExpect(status().isCreated());
-
-        LoginRequest login = new LoginRequest();
-        login.setEmail(email);
-        login.setPassword("password123");
-        login.setDeviceId(deviceId);
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(login)))
+    // The first authenticated call creates the user, as a first login through Keycloak would.
+    private LoggedInUser login(String emailPrefix) throws Exception {
+        String unique = emailPrefix + "-" + System.nanoTime();
+        String token = TestIdentityProvider.token(unique, unique + "@example.com", "Test User");
+        MvcResult me = mockMvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andReturn();
+        return new LoggedInUser(objectMapper.readTree(me.getResponse().getContentAsString()).get("id").asLong(), token);
+    }
 
-        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
-        return new LoggedInUser(body.get("userId").asLong(), body.get("accessToken").asText());
+    @DynamicPropertySource
+    static void identityProvider(DynamicPropertyRegistry registry) {
+        TestIdentityProvider.register(registry);
     }
 
     private long createGroup(String token) throws Exception {
@@ -130,9 +119,9 @@ class SettlementsFlowIntegrationTest {
 
     @Test
     void settlementLifecycle_balancesReflectCreateEditAndDelete() throws Exception {
-        LoggedInUser admin = signupAndLogin("admin", "device-admin");
-        LoggedInUser member1 = signupAndLogin("member1", "device-member1");
-        LoggedInUser member2 = signupAndLogin("member2", "device-member2");
+        LoggedInUser admin = login("admin");
+        LoggedInUser member1 = login("member1");
+        LoggedInUser member2 = login("member2");
 
         long groupId = createGroup(admin.token());
         joinGroupViaLink(groupId, admin.token(), member1.token());
@@ -250,7 +239,7 @@ class SettlementsFlowIntegrationTest {
 
     @Test
     void createSettlement_rejectsSamePartyAndCurrencyMismatch() throws Exception {
-        LoggedInUser admin = signupAndLogin("admin", "device-admin");
+        LoggedInUser admin = login("admin");
         long groupId = createGroup(admin.token());
 
         CreateSettlementRequest samePerson = new CreateSettlementRequest();
@@ -265,7 +254,7 @@ class SettlementsFlowIntegrationTest {
                         .content(objectMapper.writeValueAsString(samePerson)))
                 .andExpect(status().isBadRequest());
 
-        LoggedInUser member1 = signupAndLogin("member1", "device-member1");
+        LoggedInUser member1 = login("member1");
         joinGroupViaLink(groupId, admin.token(), member1.token());
 
         CreateSettlementRequest wrongCurrency = new CreateSettlementRequest();

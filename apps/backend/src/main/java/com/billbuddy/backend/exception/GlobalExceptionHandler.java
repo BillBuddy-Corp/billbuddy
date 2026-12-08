@@ -13,17 +13,6 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(UserAlreadyExistsException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public Map<String, Object> handleUserAlreadyExists(UserAlreadyExistsException ex) {
-
-        return Map.of(
-                "error", "USER_ALREADY_EXISTS",
-                "message", ex.getMessage(),
-                "timestamp", LocalDateTime.now()
-        );
-    }
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, Object> handleValidationErrors(MethodArgumentNotValidException ex) {
@@ -43,20 +32,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(UserNotFoundException.class)
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
     public Map<String, Object> handleUserNotFound(UserNotFoundException ex) {
         return Map.of(
-                "error", "INVALID_CREDENTIALS",
-                "message", ex.getMessage(),
-                "timestamp", LocalDateTime.now()
-        );
-    }
-
-    @ExceptionHandler(InvalidCredentialsException.class)
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public Map<String, Object> handleInvalidCredentials(InvalidCredentialsException ex) {
-        return Map.of(
-                "error", "INVALID_CREDENTIALS",
+                "error", "USER_NOT_FOUND",
                 "message", ex.getMessage(),
                 "timestamp", LocalDateTime.now()
         );
@@ -237,16 +216,6 @@ public class GlobalExceptionHandler {
     public Map<String, Object> handleNotSettlementOwner(NotSettlementOwnerException ex) {
         return Map.of(
                 "error", "NOT_SETTLEMENT_OWNER",
-                "message", ex.getMessage(),
-                "timestamp", LocalDateTime.now()
-        );
-    }
-
-    @ExceptionHandler(InvalidAuthTokenException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String, Object> handleInvalidAuthToken(InvalidAuthTokenException ex) {
-        return Map.of(
-                "error", "INVALID_AUTH_TOKEN",
                 "message", ex.getMessage(),
                 "timestamp", LocalDateTime.now()
         );

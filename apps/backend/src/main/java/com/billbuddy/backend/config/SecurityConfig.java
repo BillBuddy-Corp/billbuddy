@@ -1,108 +1,75 @@
 package com.billbuddy.backend.config;
 
-import com.billbuddy.backend.features.auth.security.JwtAuthenticationFilter;
+import com.billbuddy.backend.features.auth.security.KeycloakJwtAuthenticationConverter;
+import com.billbuddy.backend.features.auth.service.UserProvisioningService;
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.List;
+
+/**
+ * The API is an OAuth 2.0 resource server: Keycloak authenticates users and issues tokens, this
+ * app only validates them. Signing keys, issuer and audience come from
+ * {@code spring.security.oauth2.resourceserver.jwt.*}.
+ */
 @Configuration
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
-
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-    }
-
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   UserProvisioningService userProvisioningService) throws Exception {
         http
+                // No cookies: the token travels in the Authorization header, so CSRF does not apply.
                 .csrf(csrf -> csrf.disable())
-
-                // JWT only: never create or read an HTTP session
+                .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-
-                // 401 = not authenticated; 403 stays for authenticated but not allowed
-                .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint((request, response, ex) -> {
-                            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
-                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                        }))
-
                 .authorizeHttpRequests(auth -> auth
+                        // let the original status of a failed request through, instead of a 401
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/swagger-resources/**",
-                                "/webjars/**"
-                        ).permitAll()
-                        // PUBLIC AUTH ENDPOINTS
-                        .requestMatchers(
-                                "/api/v1/auth/signup",
-                                "/api/v1/auth/login",
-                                "/api/v1/auth/google",
-                                "/api/v1/auth/refreshtoken",
-                                "/api/v1/auth/forgot-password",
-                                "/api/v1/auth/reset-password",
-                                "/api/v1/auth/verify-email",
-                                "/api/v1/auth/confirm-email-change",
+                                "/webjars/**",
                                 "/actuator/health",
                                 "/actuator/health/liveness",
                                 "/actuator/health/readiness"
                         ).permitAll()
-
-                        // PROTECTED AUTH ENDPOINTS
-                        .requestMatchers(
-                                "/api/v1/auth/logout-all",
-                                "/api/v1/auth/sessions",
-                                "/api/v1/auth/logout",
-                                "/api/v1/auth/change-password",
-                                "/api/v1/auth/verify-email/resend",
-                                "/api/v1/auth/change-email"
-                        ).authenticated()
-
-                        // PROTECTED GROUP ENDPOINTS
-                        .requestMatchers(
-                                "/api/v1/groups/**",
-                                "/api/v1/invites/**"
-                        ).authenticated()
-
-                        // PROTECTED EXPENSE ENDPOINTS
-                        .requestMatchers(
-                                "/api/v1/expenses/**"
-                        ).authenticated()
-
-                        // PROTECTED SETTLEMENT ENDPOINTS
-                        .requestMatchers(
-                                "/api/v1/settlements/**"
-                        ).authenticated()
-
-                        // PROTECTED STORAGE / USER PROFILE ENDPOINTS
-                        .requestMatchers(
-                                "/api/v1/files/**",
-                                "/api/v1/users/**"
-                        ).authenticated()
-
-                        // EVERYTHING ELSE
+                        // Role based access: needs the "admin" realm role from Keycloak.
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        // Group membership and ownership are checked in the service layer.
                         .anyRequest().authenticated()
                 )
-
-                .addFilterBefore(
-                        jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class
-                );
-
-//                .httpBasic(Customizer.withDefaults());
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                                new KeycloakJwtAuthenticationConverter(userProvisioningService))));
 
         return http.build();
+    }
+
+    // Only browser clients (the admin dashboard) need CORS; the mobile app does not.
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins:http://localhost:5173}") List<String> allowedOrigins) {
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(allowedOrigins);
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+        return source;
     }
 }

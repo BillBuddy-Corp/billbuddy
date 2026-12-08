@@ -1,4 +1,13 @@
 spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak.test/realms/billbuddy
+          # integration tests replace this with an in-process key server (TestIdentityProvider)
+          jwk-set-uri: http://localhost:1/unused
+          audiences: billbuddy-api
+
   datasource:
     url: jdbc:h2:mem:billbuddy-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
@@ -23,21 +32,8 @@ spring:
           starttls:
             enable: true
 
-jwt:
-  secret: test-only-secret-key-not-used-outside-the-test-suite-min-256-bits
-  access-token-expiry-minutes: 15
-  refresh-token-expiry-days: 30
-
-google:
-  client-id: test-client-id-not-used-by-mocked-verifier
-
 invite:
   email-expiry-days: 7
-
-auth-token:
-  password-reset-expiry-minutes: 60
-  email-verification-expiry-hours: 24
-  email-change-expiry-minutes: 60
 
 otp:
   expiry-minutes: 10
@@ -54,7 +50,4 @@ claude:
 
 app:
   join-link-base-url: billbuddy://join-group
-  reset-password-base-url: billbuddy://reset-password
-  verify-email-base-url: billbuddy://verify-email
-  email-change-base-url: http://localhost:3000/auth/confirm-email-change
   upload-dir: ./target/test-uploads

@@ -62,7 +62,6 @@ public class UserService {
                 user.getFullName(),
                 user.getEmail(),
                 user.getEmailVerifiedAt() != null,
-                user.getPendingEmail(),
                 user.getMobileNumber(),
                 user.getMobileVerifiedAt() != null,
                 profilePicUrl,

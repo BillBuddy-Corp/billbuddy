@@ -36,7 +36,7 @@ class NotificationRepositoryTest {
     private TestEntityManager entityManager;
 
     private User persistUser(String email) {
-        return userRepository.save(User.signupWithEmail(email, "hashed-password", "User", null));
+        return userRepository.save(User.register(null, email, "User", null));
     }
 
     private Group persistGroup(User creator) {

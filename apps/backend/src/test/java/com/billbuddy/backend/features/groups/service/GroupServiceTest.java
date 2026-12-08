@@ -57,7 +57,7 @@ class GroupServiceTest {
     private GroupService groupService;
 
     private User buildUser(Long id) {
-        User user = User.signupWithEmail("jane@example.com", "hashed-password", "Jane Doe", null);
+        User user = User.register(null, "jane@example.com", "Jane Doe", null);
         ReflectionTestUtils.setField(user, "id", id);
         return user;
     }

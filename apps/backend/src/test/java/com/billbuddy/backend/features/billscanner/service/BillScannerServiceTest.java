@@ -52,7 +52,7 @@ class BillScannerServiceTest {
     }
 
     private StoredFile buildFile(Long id, String contentType) {
-        User uploader = User.signupWithEmail("jane@example.com", "hashed-password", "Jane", null);
+        User uploader = User.register(null, "jane@example.com", "Jane", null);
         ReflectionTestUtils.setField(uploader, "id", 1L);
         StoredFile file = StoredFile.create(uploader, contentType, 1024L, "key-" + id + ".jpg");
         ReflectionTestUtils.setField(file, "id", id);

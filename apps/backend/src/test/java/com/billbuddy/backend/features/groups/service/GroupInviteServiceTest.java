@@ -67,7 +67,7 @@ class GroupInviteServiceTest {
     }
 
     private User buildUser(Long id, String email) {
-        User user = User.signupWithEmail(email, "hashed-password", "User " + id, null);
+        User user = User.register(null, email, "User " + id, null);
         ReflectionTestUtils.setField(user, "id", id);
         return user;
     }

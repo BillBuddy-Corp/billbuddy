@@ -29,7 +29,7 @@ class MobileOtpRepositoryTest {
     private TestEntityManager entityManager;
 
     private User persistUser(String email) {
-        return userRepository.save(User.signupWithEmail(email, "hashed-password", "User", "+919876543210"));
+        return userRepository.save(User.register(null, email, "User", "+919876543210"));
     }
 
     @Test

@@ -27,14 +27,12 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "pending_email")
-    private String pendingEmail;
+    // Keycloak's "sub" claim. Null for accounts created before Keycloak until their first login.
+    @Column(name = "keycloak_subject", unique = true)
+    private String keycloakSubject;
 
     @Column(name = "mobile_number", unique = true)
     private String mobileNumber;
-
-    @Column(name = "password_hash")
-    private String passwordHash;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "profile_pic_file_id")
@@ -46,21 +44,11 @@ public class User {
     @Column(name = "default_currency")
     private String defaultCurrency;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "auth_provider")
-    private AuthProvider authProvider;
-
     @Column(name = "email_verified_at")
     private LocalDateTime emailVerifiedAt;
 
     @Column(name = "mobile_verified_at")
     private LocalDateTime mobileVerifiedAt;
-
-    @Column(name = "last_login_at")
-    private LocalDateTime lastLoginAt;
-
-    @Column(name = "password_updated_at")
-    private LocalDateTime passwordUpdatedAt;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
@@ -70,49 +58,24 @@ public class User {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @Builder(access = AccessLevel.PRIVATE)
-    private User(
-            String email,
-            String passwordHash,
-            String fullName,
-            String mobileNumber,
-            AuthProvider authProvider,
-            String defaultCurrency,
-            LocalDateTime emailVerifiedAt
-    ) {
-        this.email = email;
-        this.passwordHash = passwordHash;
-        this.fullName = fullName;
-        this.mobileNumber = mobileNumber;
-        this.authProvider = authProvider;
-        this.defaultCurrency = defaultCurrency;
-        this.emailVerifiedAt = emailVerifiedAt;
+    /** A new account. Keycloak only lets verified emails reach the API, so the email is verified. */
+    public static User register(String keycloakSubject, String email, String fullName, String mobileNumber) {
+        User user = new User();
+        user.keycloakSubject = keycloakSubject;
+        user.email = email;
+        user.fullName = fullName;
+        user.mobileNumber = mobileNumber;
+        user.defaultCurrency = "INR";
+        user.emailVerifiedAt = LocalDateTime.now();
+        return user;
     }
 
-    public static User signupWithEmail(
-            String email,
-            String passwordHash,
-            String fullName,
-            String mobileNumber
-    ) {
-        return User.builder()
-                .email(email)
-                .passwordHash(passwordHash)
-                .fullName(fullName)
-                .mobileNumber(mobileNumber)
-                .authProvider(AuthProvider.EMAIL)
-                .defaultCurrency("INR")
-                .build();
-    }
-
-    public static User signupWithGoogle(String email, String fullName) {
-        return User.builder()
-                .email(email)
-                .fullName(fullName)
-                .authProvider(AuthProvider.GOOGLE)
-                .defaultCurrency("INR")
-                .emailVerifiedAt(LocalDateTime.now())
-                .build();
+    /** Connects an account that predates Keycloak to its Keycloak identity. */
+    public void linkIdentity(String subject) {
+        this.keycloakSubject = subject;
+        if (this.emailVerifiedAt == null) {
+            this.emailVerifiedAt = LocalDateTime.now();
+        }
     }
 
     public void updateProfile(String fullName, StoredFile profilePicFile, String defaultCurrency, String mobileNumber, String fcmToken) {
@@ -129,16 +92,6 @@ public class User {
         if (fcmToken != null) {
             this.fcmToken = fcmToken;
         }
-    }
-
-    public void requestEmailChange(String pendingEmail) {
-        this.pendingEmail = pendingEmail;
-    }
-
-    public void confirmEmailChange() {
-        this.email = this.pendingEmail;
-        this.pendingEmail = null;
-        this.emailVerifiedAt = LocalDateTime.now();
     }
 
 }

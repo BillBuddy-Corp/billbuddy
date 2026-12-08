@@ -38,7 +38,7 @@ class UserServiceTest {
     private UserService userService;
 
     private User buildUser(Long id) {
-        User user = User.signupWithEmail("user" + id + "@example.com", "hashed-password", "User " + id, null);
+        User user = User.register(null, "user" + id + "@example.com", "User " + id, null);
         ReflectionTestUtils.setField(user, "id", id);
         return user;
     }
@@ -61,7 +61,7 @@ class UserServiceTest {
         assertThat(response.getId()).isEqualTo(1L);
         assertThat(response.getFullName()).isEqualTo("User 1");
         assertThat(response.getProfilePicUrl()).isNull();
-        assertThat(response.isEmailVerified()).isFalse();
+        assertThat(response.isEmailVerified()).isTrue();
     }
 
     @Test
@@ -182,7 +182,7 @@ class UserServiceTest {
 
     @Test
     void updateProfile_doesNotSendOtp_whenMobileNumberUnchanged() {
-        User user = User.signupWithEmail("user1@example.com", "hashed-password", "User 1", "+919876543210");
+        User user = User.register(null, "user1@example.com", "User 1", "+919876543210");
         ReflectionTestUtils.setField(user, "id", 1L);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
@@ -198,7 +198,7 @@ class UserServiceTest {
 
     @Test
     void updateProfile_resetsMobileVerifiedStatus_whenNumberChanges() {
-        User user = User.signupWithEmail("user1@example.com", "hashed-password", "User 1", "+919876543210");
+        User user = User.register(null, "user1@example.com", "User 1", "+919876543210");
         ReflectionTestUtils.setField(user, "id", 1L);
         user.setMobileVerifiedAt(java.time.LocalDateTime.now());
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));

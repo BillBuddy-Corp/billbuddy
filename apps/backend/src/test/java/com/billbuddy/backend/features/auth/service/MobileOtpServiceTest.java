@@ -53,7 +53,7 @@ class MobileOtpServiceTest {
     }
 
     private User buildUser(Long id, String mobileNumber) {
-        User user = User.signupWithEmail("user" + id + "@example.com", "hashed-password", "User " + id, mobileNumber);
+        User user = User.register(null, "user" + id + "@example.com", "User " + id, mobileNumber);
         ReflectionTestUtils.setField(user, "id", id);
         return user;
     }

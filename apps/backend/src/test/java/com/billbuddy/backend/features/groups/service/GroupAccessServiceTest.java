@@ -28,7 +28,7 @@ class GroupAccessServiceTest {
     private GroupAccessService groupAccessService;
 
     private User buildUser() {
-        return User.signupWithEmail("jane@example.com", "hashed-password", "Jane Doe", null);
+        return User.register(null, "jane@example.com", "Jane Doe", null);
     }
 
     private Group buildGroup(User creator) {

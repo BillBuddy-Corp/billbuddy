@@ -69,7 +69,7 @@ class BalanceServiceTest {
     private BalanceService balanceService;
 
     private User buildUser(Long id) {
-        User user = User.signupWithEmail("user" + id + "@example.com", "hashed-password", "User " + id, null);
+        User user = User.register(null, "user" + id + "@example.com", "User " + id, null);
         ReflectionTestUtils.setField(user, "id", id);
         return user;
     }

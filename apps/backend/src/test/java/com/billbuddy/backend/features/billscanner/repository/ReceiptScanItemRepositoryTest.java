@@ -39,7 +39,7 @@ class ReceiptScanItemRepositoryTest {
     private TestEntityManager entityManager;
 
     private ReceiptScan persistScan() {
-        User uploader = userRepository.save(User.signupWithEmail("jane@example.com", "hashed-password", "Jane", null));
+        User uploader = userRepository.save(User.register(null, "jane@example.com", "Jane", null));
         StoredFile file = storedFileRepository.save(StoredFile.create(uploader, "image/jpeg", 1024L, "receipt.jpg"));
         return receiptScanRepository.save(ReceiptScan.create(
                 file, "Tesco", new BigDecimal("37.67"), "EUR", null, null, null, null, false, false
@@ -73,7 +73,7 @@ class ReceiptScanItemRepositoryTest {
     @Test
     void findByReceiptScan_Id_doesNotReturnItemsFromOtherScans() {
         ReceiptScan scanA = persistScan();
-        User otherUploader = userRepository.save(User.signupWithEmail("bob@example.com", "hashed-password", "Bob", null));
+        User otherUploader = userRepository.save(User.register(null, "bob@example.com", "Bob", null));
         StoredFile otherFile = storedFileRepository.save(StoredFile.create(otherUploader, "image/jpeg", 1024L, "other.jpg"));
         ReceiptScan scanB = receiptScanRepository.save(ReceiptScan.create(
                 otherFile, "Aldi", new BigDecimal("10.00"), "EUR", null, null, null, null, false, false
