@@ -56,7 +56,7 @@ scp fullchain.pem privkey.pem ubuntu@<public_ip>:/opt/billbuddy/nginx/certs/
 
 ## Verified locally
 
-- Compose prod stack behind Nginx with TLS: all `scripts/auth_check.py` checks, 404 for `/admin` and private actuator paths, rate limiting (429 after the burst), single security headers.
+- Compose prod stack behind Nginx with TLS: all `scripts/auth_check.py` checks, 404 for `/admin`, the `master` realm and private actuator paths, the admin console working on the loopback port, rate limiting (429 after the burst), single security headers.
 - Kubernetes (kind): all `scripts/auth_check.py` checks with Keycloak in production mode. At first start the apps restart until their databases are reachable.
 - Both overlays render, Terraform is unchanged, workflows pass `actionlint`, and all 422 backend tests pass.
 - Not repeated since Keycloak was added: the deploy script on a fresh host, and data surviving pod restarts.

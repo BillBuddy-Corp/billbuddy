@@ -17,7 +17,7 @@ The backend stored password hashes, signed its own JWTs and ran its own refresh,
 | Google sign-in | Backend endpoint only; the app button did nothing | Removed. Keycloak can add Google as an identity provider by configuration |
 | Size | 69 endpoints, 512 tests, 25 screens | 57 endpoints, 422 tests, 21 screens |
 
-The lower numbers are the point: the removed endpoints, tests and screens were login code that is now Keycloak's job. In the backend's main source the change is about 420 lines added and 1,900 removed.
+The lower numbers are the point: the removed endpoints, tests and screens were login code that is now Keycloak's job. In the backend's main source the change is about 400 lines added and 1,900 removed.
 
 ## How a sign-in works (Authorization Code with PKCE)
 
@@ -62,7 +62,7 @@ An upgraded database still holds the old password hashes and token tables. Nothi
 - An account and group created with the old backend are still there after switching to this one and registering the same email in Keycloak.
 - By hand against a running stack: logout, password reset, email change and the lockout after wrong passwords.
 - On the iOS simulator: password sign-in, sign-out and the registration page.
-- The production-style Compose stack (Keycloak in production mode with Postgres, behind Nginx with TLS): the script passes, the admin console is not reachable from outside, and the SMS code endpoint is rate limited.
+- The production-style Compose stack (Keycloak in production mode with Postgres, behind Nginx with TLS): the script passes; the admin console and `master` realm are not reachable from outside, while the console works through the loopback port; the login forms and SMS code endpoint are rate limited.
 - Kubernetes on a local kind cluster: the script passes.
 
 ## What is not done
