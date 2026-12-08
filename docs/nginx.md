@@ -5,9 +5,9 @@ Nginx sits in front of the backend and Keycloak in the Docker Compose deployment
 ## What it does
 
 - **TLS termination** on 443 (TLS 1.2/1.3); port 80 only redirects to HTTPS.
-- **Routing:** `/api/` and `/actuator/health` go to the backend; Swagger UI is proxied; `/realms/` and `/resources/` go to Keycloak; every other path, including other actuator endpoints and Keycloak's `/admin`, returns 404.
+- **Routing:** `/api/` and `/actuator/health` go to the backend; Swagger UI is proxied; `/realms/billbuddy/` and `/resources/` go to Keycloak; every other path, including other actuator endpoints and Keycloak's `/admin`, returns 404.
 - **Keycloak admin console:** published only on the host's loopback. Reach it with `ssh -L 8180:localhost:8180 <host>` and open `http://localhost:8180`.
-- **Rate limiting** per IP, returning `429`: SMS code endpoints (`/api/v1/users/me/mobile/`) 10 per minute with a burst of 5; Keycloak's login, signup and reset forms (`/realms/*/login-actions/`) 30 per minute with a burst of 20.
+- **Rate limiting** per IP, returning `429`: SMS code endpoints (`/api/v1/users/me/mobile/`) 10 per minute with a burst of 5; Keycloak's login, signup and reset forms (`/realms/billbuddy/login-actions/`) 30 per minute with a burst of 20.
 - **Security headers:** HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`. Nginx is the single source; duplicates from the backend are hidden.
 - **Uploads:** `client_max_body_size 6m` (receipts are capped at 5 MB by the backend), and a 90 s read timeout for receipt scans that call the Claude API.
 - **Forwarded headers:** `X-Forwarded-For/Proto/Host`, which Spring honours (`server.forward-headers-strategy=framework`), so redirects and logs see the real client and scheme.

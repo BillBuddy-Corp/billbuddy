@@ -6,12 +6,7 @@ Background and the reasons for the change: [`docs/keycloak-migration.md`](../../
 
 ## Signing in
 
-Clients use the Authorization Code flow with PKCE (`S256`). Both clients are public (no client secret), and the password and implicit grants are switched off.
-
-| Client | Used by | Redirect URIs |
-|---|---|---|
-| `billbuddy-mobile` | the Expo app | `billbuddy://auth`, plus `exp://` addresses for Expo Go during development |
-| `billbuddy-admin-web` | reserved for an admin web page, not built yet | `${ADMIN_WEB_URL}/*` |
+The app uses the Authorization Code flow with PKCE (`S256`). Its client, `billbuddy-mobile`, is public (no client secret), with redirect URI `billbuddy://auth`, plus `exp://` addresses for Expo Go during development. The password and implicit grants are switched off, and Keycloak's built-in `admin-cli` client, which would accept passwords, is disabled in this realm.
 
 | Endpoint | Address |
 |---|---|
@@ -39,7 +34,6 @@ So an ID token or a refresh token cannot be used as an access token.
 | Expected issuer (public address of the realm) | `KEYCLOAK_ISSUER_URI` |
 | Where to fetch signing keys (can be an internal address) | `KEYCLOAK_JWK_SET_URI` |
 | Expected audience, default `billbuddy-api` | `KEYCLOAK_AUDIENCE` |
-| Browser origins allowed by CORS | `APP_CORS_ALLOWED_ORIGINS` |
 
 ## From Keycloak account to BillBuddy user
 
@@ -75,7 +69,7 @@ Phone numbers are application data, so this stays in BillBuddy. A number is adde
 `200 OK`
 
 ```json
-{ "message": "Mobile number verified successfully" }
+{ "message": "Mobile number verified" }
 ```
 
 Fails with `400 INVALID_OTP` if the code is wrong, expired, already used, or the attempts are used up.

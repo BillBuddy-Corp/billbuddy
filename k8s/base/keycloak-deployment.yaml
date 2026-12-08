@@ -68,14 +68,7 @@ spec:
                 secretKeyRef:
                   name: keycloak-secrets
                   key: KC_BOOTSTRAP_ADMIN_PASSWORD
-            # Placeholders used inside the realm files
-            - name: KC_PUBLIC_URL
-              value: $(KEYCLOAK_PUBLIC_URL)
-            - name: ADMIN_WEB_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: billbuddy-config
-                  key: ADMIN_WEB_URL
+            # Placeholders used inside the realm file
             - name: KC_SMTP_HOST
               valueFrom:
                 configMapKeyRef:

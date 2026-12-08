@@ -31,7 +31,6 @@ configMapGenerator:
       # Where browsers and apps reach Keycloak. Tokens carry it as "iss"; overlays set it.
       - KEYCLOAK_PUBLIC_URL=https://billbuddy.example.com
       - KEYCLOAK_JWK_SET_URI=http://keycloak:8080/realms/billbuddy/protocol/openid-connect/certs
-      - ADMIN_WEB_URL=http://localhost:5173
       - KC_SMTP_HOST=smtp.example.com
       - KC_SMTP_PORT=587
       - UPLOAD_DIR=/app/uploads

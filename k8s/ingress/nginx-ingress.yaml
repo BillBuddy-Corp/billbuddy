@@ -30,8 +30,8 @@ spec:
                 name: backend
                 port:
                   name: http
-          # Sign-in only. Keycloak's /admin stays inside the cluster (use kubectl port-forward).
-          - path: /realms
+          # Sign-in only. Keycloak's /admin and master realm stay inside the cluster (use kubectl port-forward).
+          - path: /realms/billbuddy
             pathType: Prefix
             backend:
               service:

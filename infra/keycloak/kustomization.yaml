@@ -7,4 +7,3 @@ configMapGenerator:
   - name: keycloak-realms
     files:
       - realms/billbuddy-realm.json
-      - realms/partner-idp-realm.json

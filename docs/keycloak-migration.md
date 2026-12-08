@@ -13,7 +13,6 @@ The backend stored password hashes, signed its own JWTs and ran its own refresh,
 | Who signs tokens | The backend, with one shared HMAC secret | Keycloak, with a private key (RS256) |
 | How the backend verifies | A hand-written filter | Spring Security resource server: signature, issuer, audience, expiry |
 | Signup, reset, email verification | Own code, tables and screens | Keycloak |
-| Single sign-on with another company | Not possible | SAML |
 | Platform roles | None (only roles inside a group) | `admin` realm role |
 | Google sign-in | Backend endpoint only; the app button did nothing | Removed. Keycloak can add Google as an identity provider by configuration |
 | Size | 69 endpoints, 512 tests, 25 screens | 57 endpoints, 422 tests, 21 screens |
@@ -46,23 +45,19 @@ Their groups and expenses hang off the BillBuddy user row, which stays. Password
 
 The link happens only for a **verified** email. Otherwise anyone could register your address and take over your data.
 
-## SAML partner login
-
-A second realm, `partner-idp`, plays the part of another company's identity provider. BillBuddy's Keycloak acts as the SAML service provider: it redirects to the partner, receives a signed assertion, checks the signature and issues its normal OpenID Connect tokens. The app and the backend do not know SAML was involved. That is the benefit of putting a broker in the middle.
-
 ## Design decisions
 
 - **RS256 rather than a shared secret.** Only Keycloak holds the private key; services get the public key and cannot create tokens.
 - **Audience check.** A token Keycloak issued for another service is refused here.
 - **Roles and membership together.** The `admin` role (RBAC) guards `/admin`. Access to a group depends on being its member (attribute based), so an admin who is not a member gets 403.
 - **Logout.** It ends the Keycloak session and the refresh token. An access token already issued works until it expires, at most 15 minutes, because the API validates it without calling Keycloak. Token introspection would close that gap at the cost of a call per request.
-- **Keycloak rather than an own authorization server or a hosted service.** Open source, runs beside the app, and gives OpenID Connect, SAML, lockout and an admin console without code. The cost is operating it.
+- **Keycloak rather than an own authorization server or a hosted service.** Open source, runs beside the app, and gives OpenID Connect, lockout and an admin console without code. The cost is operating it.
 
 ## How it was tested
 
 - 422 backend tests. The security tests run a real key server and sign real RS256 tokens, covering wrong issuer, wrong audience, expiry, a wrong key and unverified email.
-- `scripts/auth_check.py` signs in against a running stack and checks PKCE, token misuse, roles, group membership, refresh rotation, registration with email verification, and SAML.
-- On the iOS simulator: password sign-in, SAML sign-in, sign-out and the registration page.
+- `scripts/auth_check.py` signs in against a running stack and checks PKCE, token misuse, roles, group membership, refresh rotation, and registration with email verification.
+- On the iOS simulator: password sign-in, sign-out and the registration page.
 - The production-style Compose stack (Keycloak in production mode with Postgres, behind Nginx with TLS): the script passes, the admin console is not reachable from outside, and the SMS code endpoint is rate limited.
 - Kubernetes on a local kind cluster: the script passes.
 
@@ -71,6 +66,6 @@ A second realm, `partner-idp`, plays the part of another company's identity prov
 - It has not been deployed to AWS, and the Android app has never been run.
 - One Keycloak replica. High availability needs its cache clustering set up and tested.
 - Keycloak's production mail server needs credentials configured; development uses a mail catcher.
-- The partner identity provider is a demo realm, and the `exp://` redirect addresses are for development. Remove both for a real launch.
+- The `exp://` redirect addresses are for development with Expo Go. Remove them for a real launch.
 - Changing a realm file does not update a realm that already exists. Real changes would need a migration tool such as `keycloak-config-cli` or Terraform.
-- No admin web page yet, although the endpoints and client exist.
+- There is no admin web page. The two `/admin` endpoints show the role check.

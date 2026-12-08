@@ -11,7 +11,7 @@
 
 | File | Purpose |
 |---|---|
-| `docker/docker-compose.yml` | Base: Postgres 15, backend and Keycloak (realms imported from `infra/keycloak/realms`). |
+| `docker/docker-compose.yml` | Base: Postgres 15, backend and Keycloak (realm imported from `infra/keycloak/realms`). |
 | `docker/docker-compose.dev.yml` | Dev profile; Keycloak in dev mode on `localhost:8180` and Mailpit (mail catcher) on `localhost:8025`. |
 | `docker/docker-compose.prod.yml` | Adds Nginx on 80/443 and Keycloak's own Postgres, runs Keycloak in production mode, hides the backend port, and can run a prebuilt image via `BACKEND_IMAGE`. |
 

@@ -8,8 +8,7 @@ React Native app (Expo, iOS/Android)
         ▼
 Nginx (TLS, rate limiting, security headers)        or  Kubernetes Ingress
         │
-        ├── /realms, /resources ──> Keycloak ──> its own PostgreSQL
-        │                             └── SAML ──> a partner company's identity provider
+        ├── /realms/billbuddy, /resources ──> Keycloak ──> its own PostgreSQL
         ▼
 Spring Boot API (apps/backend, port 8080)  ── fetches Keycloak's public keys
    ├── PostgreSQL 15 (users, groups, expenses, settlements, ...)

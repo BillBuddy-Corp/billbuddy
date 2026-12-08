@@ -4,9 +4,8 @@
     scripts/start-dev.sh
     python3 scripts/auth_check.py
 
-Creates a few demo users (development only), then signs in the same way the apps do
-(Authorization Code + PKCE, and SAML through the partner identity provider) and checks
-what each caller may and may not do. It also registers a throwaway account and reads the
+Creates two demo users (development only), then signs in the same way the app does
+(Authorization Code + PKCE) and checks what each caller may and may not do. It also registers a throwaway account and reads the
 verification email from Mailpit. Standard library only.
 """
 import base64
@@ -35,9 +34,8 @@ REALM = f"{KEYCLOAK}/realms/billbuddy"
 CLIENT = "billbuddy-mobile"
 REDIRECT = "billbuddy://auth"
 
-ALICE = ("alice@example.com", "Alice", "Demo", "billbuddy", False)
-ADMIN = ("admin@billbuddy.local", "Ada", "Admin", "billbuddy", True)
-PARTNER = ("sam@partner.test", "Sam", "Partner", "partner-idp", False)
+ALICE = ("alice@example.com", "Alice", "Demo", False)
+ADMIN = ("admin@billbuddy.local", "Ada", "Admin", True)
 
 failures = []
 
@@ -90,11 +88,10 @@ def setup_demo_users():
         sys.exit(f"Cannot sign in to the Keycloak admin API ({status}). Is the dev stack running?")
     auth = {"Authorization": "Bearer " + json.loads(body)["access_token"], "Content-Type": "application/json"}
 
-    for email, first, last, realm, is_admin in (ALICE, ADMIN, PARTNER):
-        base = f"{KEYCLOAK_ADMIN}/admin/realms/{realm}"
-        username = email  # both realms use the email to log in
+    base = f"{KEYCLOAK_ADMIN}/admin/realms/billbuddy"
+    for email, first, last, is_admin in (ALICE, ADMIN):
         http(f"{base}/users", json.dumps({
-            "username": username, "email": email, "firstName": first, "lastName": last,
+            "username": email, "email": email, "firstName": first, "lastName": last,
             "enabled": True, "emailVerified": True,
             "credentials": [{"type": "password", "value": DEMO_PASSWORD, "temporary": False}],
         }).encode(), auth)
@@ -124,24 +121,20 @@ class Browser:
     """Keeps cookies and follows redirects until there is a page to read or the app is reached."""
 
     def __init__(self):
-        self.cookies = {}  # (name, path) -> value: each realm has same-named cookies on its own path
+        self.cookies = {}
 
     def open(self, url, data=None):
         """Returns (url, status, body). A url starting with REDIRECT means we are back in the app."""
         for _ in range(25):
-            path = urllib.parse.urlsplit(url).path
-            jar = "; ".join(f"{name}={value}" for (name, scope), value in self.cookies.items()
-                            if path.startswith(scope))
+            jar = "; ".join(f"{name}={value}" for name, value in self.cookies.items())
             headers = {"Cookie": jar} if jar else {}
             if data is None:
                 status, response, body = http(url, headers=headers)
             else:
                 status, response, body = post_form(url, data, headers)
             for header in response.get_all("Set-Cookie") or []:
-                parts = [part.strip() for part in header.split(";")]
-                name, _, value = parts[0].partition("=")
-                scope = next((p[5:] for p in parts[1:] if p.lower().startswith("path=")), "/")
-                self.cookies[(name, scope)] = value
+                name, _, value = header.split(";")[0].strip().partition("=")
+                self.cookies[name] = value
 
             location = response.get("Location")
             if status not in (302, 303) or not location:
@@ -163,7 +156,7 @@ def callback_params(url):
 
 
 def browse(url, username, password):
-    """Submits login and SAML forms until Keycloak redirects back to the app."""
+    """Submits the login form until Keycloak redirects back to the app."""
     browser = Browser()
     url, status, body = browser.open(url)
     for _ in range(10):
@@ -173,10 +166,9 @@ def browse(url, username, password):
         if status != 200 or not form:
             raise RuntimeError(f"login stopped with HTTP {status} at {url}")
         fields = dict(form["inputs"])
-        if "password" in fields:
-            fields.update(username=username, password=password)
-        elif not {"SAMLRequest", "SAMLResponse"} & fields.keys():
+        if "password" not in fields:
             raise RuntimeError(f"unexpected page during login: {url}")
+        fields.update(username=username, password=password)
         url, status, body = browser.open(urllib.parse.urljoin(url, form["action"]), fields)
     raise RuntimeError("too many login pages")
 
@@ -232,9 +224,9 @@ def token_request(**fields):
     return status, json.loads(body)
 
 
-def sign_in(email, **extra):
+def sign_in(email):
     verifier, challenge = pkce_pair()
-    code = browse(authorize_url(challenge, **extra), email, DEMO_PASSWORD)["code"]
+    code = browse(authorize_url(challenge), email, DEMO_PASSWORD)["code"]
     status, tokens = token_request(grant_type="authorization_code", code=code,
                                    redirect_uri=REDIRECT, code_verifier=verifier)
     if status != 200:
@@ -270,8 +262,11 @@ def main():
                               code_verifier=secrets.token_urlsafe(48))
     check("a stolen code is useless without the verifier", status == 400, str(status))
 
-    status, _ = token_request(grant_type="password", username=ALICE[0], password=DEMO_PASSWORD)
-    check("the app cannot send passwords itself (password grant off)", status in (400, 401), str(status))
+    # admin-cli is a client Keycloak creates by itself, with the password grant on
+    statuses = [token_request(client_id=client, grant_type="password",
+                              username=ALICE[0], password=DEMO_PASSWORD)[0] for client in (CLIENT, "admin-cli")]
+    check("passwords cannot be sent to the token endpoint (password grant off)",
+          all(status in (400, 401) for status in statuses), str(statuses))
 
     print("\nResource server")
     status, _, body = api("/users/me", access)
@@ -318,12 +313,6 @@ def main():
     status, _, body = api("/users/me", new_user["access_token"])
     check("a verified new account gets a BillBuddy profile on first request",
           status == 200 and json.loads(body)["email"] == email, str(status))
-
-    print("\nSAML sign-in through the partner identity provider")
-    partner = sign_in(PARTNER[0], kc_idp_hint="partner-sso")["access_token"]
-    status, _, body = api("/users/me", partner)
-    check("a partner employee signs in with SAML and reaches the API",
-          status == 200 and json.loads(body)["email"] == PARTNER[0], str(status))
 
     print(f"\n{'All checks passed.' if not failures else f'{len(failures)} check(s) failed.'}")
     sys.exit(1 if failures else 0)

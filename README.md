@@ -25,7 +25,7 @@ Photograph a receipt and Claude's vision API reads it via structured tool-use: m
 
 ## Tech stack
 
-**Backend**: Java, Spring Boot, Spring Security (OAuth 2.0 resource server), Keycloak (OpenID Connect, PKCE, SAML), Spring Data JPA, PostgreSQL, Claude API (Anthropic), Maven, JUnit/Mockito
+**Backend**: Java, Spring Boot, Spring Security (OAuth 2.0 resource server), Keycloak (OpenID Connect, PKCE), Spring Data JPA, PostgreSQL, Claude API (Anthropic), Maven, JUnit/Mockito
 
 **Frontend**: TypeScript, React Native (Expo), React Navigation, Zustand, Axios, NativeWind/Tailwind
 
@@ -33,7 +33,7 @@ Photograph a receipt and Claude's vision API reads it via structured tool-use: m
 
 ## Features
 
-- Sign-in through Keycloak: Authorization Code with PKCE, email verification, password reset, SAML single sign-on, admin role
+- Sign-in through Keycloak: Authorization Code with PKCE, email verification, password reset, admin role
 - Groups and friends, with email and shareable-link invites (deep-linked into the app)
 - Four expense-split types: equal, exact, percentage, and itemized-by-receipt-line
 - Multi-currency expenses with live FX-rate lookups

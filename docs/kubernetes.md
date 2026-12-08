@@ -5,7 +5,7 @@ Manifests use Kustomize: a shared base, an ingress layer, and one overlay per en
 ```
 k8s/
 ├── base/            backend and Keycloak Deployments, two Postgres StatefulSets, Services, uploads PVC, ConfigMap
-├── ingress/         Ingress routing /api and /actuator/health to the backend, /realms and /resources to Keycloak
+├── ingress/         Ingress routing /api and /actuator/health to the backend, /realms/billbuddy and /resources to Keycloak
 └── overlays/
     ├── dev/         local cluster: namespace billbuddy-dev, dev profile, host billbuddy.localhost
     └── prod/        namespace billbuddy, GHCR image, TLS via cert-manager, larger resources and DB volume
@@ -13,7 +13,7 @@ k8s/
 
 ## Highlights
 
-- **Keycloak:** production mode with its own Postgres, health probes on the management port, realm files delivered as a ConfigMap generated from `infra/keycloak`. Its admin console is not on the Ingress. Its secrets are a separate Secret (`keycloak-secrets`), so the backend never receives them.
+- **Keycloak:** production mode with its own Postgres, health probes on the management port, the realm file delivered as a ConfigMap generated from `infra/keycloak`. Its admin console is not on the Ingress. Its secrets are a separate Secret (`keycloak-secrets`), so the backend never receives them.
 - **Probes:** startup and liveness use `/actuator/health/liveness`; readiness uses `/actuator/health/readiness`, which includes the database, so a pod only gets traffic when it can reach Postgres.
 - **Backend hardening:** non-root (uid 10001), read-only root filesystem (writable `/tmp` and uploads only), all Linux capabilities dropped, no privilege escalation, `RuntimeDefault` seccomp.
 - **Config vs secrets:** non-secret settings come from a generated ConfigMap; secrets from a `secretGenerator` reading each overlay's gitignored `secrets.env`. Generated names carry a content hash, so changing a value rolls the pods automatically.

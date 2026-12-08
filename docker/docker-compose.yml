@@ -36,7 +36,7 @@ services:
     networks:
       - billbuddy-net
 
-  # Authentication server. Realms (clients, roles, SAML partner) are imported from infra/keycloak.
+  # Authentication server. The realm (clients, roles) is imported from infra/keycloak.
   keycloak:
     container_name: billbuddy-keycloak
     image: quay.io/keycloak/keycloak:26.8.2
@@ -46,9 +46,7 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
-      # placeholders used inside the realm files
-      KC_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
-      ADMIN_WEB_URL: ${ADMIN_WEB_URL:-http://localhost:5173}
+      # placeholders used inside the realm file
       KC_SMTP_HOST: ${KC_SMTP_HOST:-mailpit}
       KC_SMTP_PORT: ${KC_SMTP_PORT:-1025}
     volumes:
